@@ -48,7 +48,7 @@ sterling-80-freezer/
 1. Clone this repository and open a terminal in the project root folder:
    ```bash
    git clone <your-repo-url>
-   cd sterling-80-freezer
+   cd -80_Freezer
    ```
 2. Install dependencies:
    ```bash
