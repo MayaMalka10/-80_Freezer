@@ -3,19 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sterling -80°C Freezer Inventory</title>
+<!-- Sterling -80 -->
+<title>Stirling Ultracold -80°C Freezer Inventory</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 :root {
-  --bg: #0b1320; --bg2: #101c2e; --panel: #14233a; --panel2: #1a2d4a;
-  --line: #28405f; --text: #e6eef9; --muted: #8fa5c4; --accent: #4cc9f0;
-  --accent2: #f72585; --good: #6ee7a8; --warn: #ffd166; --danger: #f87171;
-  --steel1: #dce4ed; --steel2: #9aa7b6; --steel3: #5d6976;
-  --cell: 36px;
+  --bg: #eef2f6;
+  --bg-grad: radial-gradient(1100px 680px at 42% 18%, #ffffff 0%, #e7edf4 68%, #dce4ee 100%);
+  --panel: #ffffff;
+  --panel2: #f4f7fa;
+  --line: #d4dee8;
+  --text: #1b2838;
+  --muted: #607286;
+  --stirling: #6eb04c;
+  --stirling-dark: #548f36;
+  --accent: #2f80ed;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --cell: 38px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: radial-gradient(1200px 700px at 45% -10%, #1b3354 0%, var(--bg) 65%);
+  background: var(--bg-grad);
   color: var(--text);
   font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   display: flex; flex-direction: column; overflow: hidden;
@@ -26,39 +36,54 @@ button { cursor: pointer; }
 /* ---------- Header ---------- */
 header {
   display: flex; align-items: center; gap: 14px; padding: 10px 20px;
-  background: rgba(10,18,32,.9); border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line);
   backdrop-filter: blur(8px); position: relative; z-index: 50;
+  box-shadow: 0 2px 10px rgba(15,23,42,.04);
 }
-.brand { font-weight: 700; font-size: 17px; letter-spacing: .3px; white-space: nowrap; cursor: pointer; }
-.brand small { color: var(--accent); font-weight: 600; margin-left: 4px; }
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 16px; letter-spacing: .3px; white-space: nowrap; cursor: pointer;
+}
+.brand-dot {
+  width: 12px; height: 12px; border-radius: 50%; background: var(--stirling);
+  box-shadow: 0 0 0 3px rgba(110,176,76,.22);
+}
+.brand small { color: var(--stirling-dark); font-weight: 700; }
 .crumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .crumb {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-  padding: 4px 12px; color: var(--text); transition: .15s;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 16px;
+  padding: 4px 12px; color: var(--text); font-size: 13px; transition: .15s;
 }
-.crumb:hover:not(.current) { border-color: var(--accent); color: var(--accent); }
-.crumb.current { background: var(--accent); color: #04202b; border-color: var(--accent); font-weight: 600; cursor: default; }
+.crumb:hover:not(.current) { border-color: var(--stirling); color: var(--stirling-dark); }
+.crumb.current {
+  background: var(--stirling); color: #fff; border-color: var(--stirling);
+  font-weight: 600; cursor: default;
+}
 .sep { color: var(--muted); }
 .spacer { flex: 1; }
-.door-controls { display: flex; align-items: center; gap: 10px; }
+.door-controls { display: flex; align-items: center; gap: 8px; }
 .door-timer {
-  color: var(--warn); font-variant-numeric: tabular-nums; font-size: 13px;
-  background: rgba(255,209,102,.1); border: 1px solid rgba(255,209,102,.3);
+  color: #b45309; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700;
+  background: #fef3c7; border: 1px solid #fcd34d;
   padding: 4px 10px; border-radius: 14px; white-space: nowrap;
 }
 .door-timer.hidden { display: none; }
-.door-toggle-btn {
-  background: var(--panel2); border: 1px solid var(--line); border-radius: 14px;
-  padding: 4px 11px; font-size: 12px; color: var(--text);
+.hdr-btn {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--text);
+  transition: .15s;
 }
-.door-toggle-btn:hover { border-color: var(--accent); }
+.hdr-btn:hover { border-color: var(--stirling); color: var(--stirling-dark); background: #f3faef; }
 
-.search-wrap { position: relative; width: 340px; }
+.search-wrap { position: relative; width: 330px; }
 .search-wrap input {
-  width: 100%; padding: 8px 32px 8px 13px; border-radius: 20px;
-  background: var(--panel); border: 1px solid var(--line); outline: none;
+  width: 100%; padding: 7px 32px 7px 14px; border-radius: 20px;
+  background: var(--panel2); border: 1px solid var(--line); outline: none;
 }
-.search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,201,240,.2); }
+.search-wrap input:focus {
+  background: #fff; border-color: var(--stirling);
+  box-shadow: 0 0 0 3px rgba(110,176,76,.2);
+}
 .search-clear {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
   background: none; border: 0; color: var(--muted); font-size: 18px; display: none;
@@ -66,375 +91,243 @@ header {
 .search-wrap.has-text .search-clear { display: block; }
 .results {
   position: absolute; top: 42px; left: 0; right: 0; max-height: 62vh; overflow: auto;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.6); display: none; z-index: 100;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(15,23,42,.14); display: none; z-index: 100;
 }
 .results.open { display: block; }
-.results .summary { padding: 8px 12px; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 12px; }
+.results .summary {
+  padding: 8px 12px; color: var(--muted); border-bottom: 1px solid var(--line);
+  font-size: 12px; background: var(--panel2);
+}
 .result {
   display: flex; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer;
-  border-bottom: 1px solid rgba(255,255,255,.05);
+  border-bottom: 1px solid #f1f5f9;
 }
-.result:hover { background: var(--panel2); }
+.result:hover { background: #f2f9ee; }
 .result .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.result .loc { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 84px; color: var(--accent); }
+.result .loc { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 86px; color: var(--stirling-dark); }
 .result .meta { color: var(--muted); font-size: 12px; }
 
 /* ---------- Main Layout ---------- */
 main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
 .stage {
-  flex: 1; position: relative; overflow: auto; display: flex; flex-direction: column;
-  align-items: center; justify-content: flex-start; padding: 16px 24px 28px;
+  flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column;
 }
-.view { display: none; width: 100%; max-width: 980px; flex-direction: column; align-items: center; }
-.view.active { display: flex; }
+.view { display: none; width: 100%; height: 100%; position: relative; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ---------- 3D Canvas View ---------- */
+#threeContainer {
+  flex: 1; width: 100%; height: 100%; position: relative; cursor: grab; outline: none;
+}
+#threeContainer:active { cursor: grabbing; }
+.hud-top {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,.9); border: 1px solid var(--line);
+  border-radius: 20px; padding: 6px 16px; font-size: 13px; color: var(--muted);
+  box-shadow: 0 4px 16px rgba(15,23,42,.07); pointer-events: none; z-index: 10;
+  white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+}
+.hud-top b { color: var(--text); }
+.hud-bottom {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; z-index: 10;
+}
+.hud-pill {
+  background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 18px;
+  padding: 6px 13px; font-size: 12px; font-weight: 600; color: var(--text);
+  box-shadow: 0 4px 12px rgba(15,23,42,.08); transition: .15s;
+}
+.hud-pill:hover { border-color: var(--stirling); color: var(--stirling-dark); transform: translateY(-1px); }
+.hud-pill.primary { background: var(--stirling); color: #fff; border-color: var(--stirling); }
+.hud-pill.primary:hover { background: var(--stirling-dark); color: #fff; }
+.hud-pill.hidden { display: none; }
+
+/* ---------- Cryobox View (Preserved & Polished) ---------- */
+#view-box {
+  align-items: center; justify-content: flex-start; overflow: auto;
+  padding: 18px 24px 28px;
+}
 .hint {
-  background: rgba(20,35,58,.75); border: 1px solid var(--line); border-radius: 20px;
-  padding: 6px 16px; margin-bottom: 16px; font-size: 13px; color: var(--muted); text-align: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 20px;
+  padding: 6px 16px; margin-bottom: 16px; font-size: 13px; color: var(--muted);
+  box-shadow: 0 2px 8px rgba(15,23,42,.05); text-align: center;
 }
 .hint b { color: var(--text); }
-
-/* ---------- 3D Freezer View ---------- */
-.scene {
-  perspective: 1400px; width: 100%; display: flex; justify-content: center;
-  padding: 12px 0 28px;
-}
-.freezer {
-  position: relative; width: 470px; height: 540px;
-  transform-style: preserve-3d;
-  transform: rotateX(4deg) rotateY(-8deg);
-  transition: transform .6s ease;
-}
-.freezer.open { transform: rotateX(2deg) rotateY(0deg); }
-.f-body {
-  position: absolute; inset: 0; border-radius: 14px;
-  background: linear-gradient(145deg, #27384f, #172334);
-  border: 3px solid var(--steel2);
-  box-shadow: 0 28px 60px rgba(0,0,0,.65), inset 0 0 24px rgba(0,0,0,.6);
-}
-.f-left {
-  position: absolute; top: 4px; bottom: 4px; left: -26px; width: 26px;
-  background: linear-gradient(90deg, var(--steel3), var(--steel2));
-  transform-origin: right center; transform: rotateY(-90deg);
-  border-radius: 6px 0 0 6px;
-}
-.f-top {
-  position: absolute; left: 4px; right: 4px; top: -22px; height: 22px;
-  background: linear-gradient(180deg, var(--steel1), var(--steel2));
-  transform-origin: bottom center; transform: rotateX(90deg);
-  border-radius: 6px 6px 0 0;
-}
-.interior {
-  position: absolute; inset: 16px; border-radius: 8px;
-  background: linear-gradient(180deg, #0d1a2d 0%, #091220 100%);
-  border: 2px solid #354c6b;
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 10px; gap: 8px; z-index: 2;
-}
-.mist {
-  position: absolute; inset: 16px; pointer-events: none; z-index: 3; border-radius: 8px;
-  background: radial-gradient(circle at 50% 80%, rgba(186,230,253,.18), transparent 70%);
-  opacity: 0; transition: opacity .8s;
-}
-.freezer.open .mist { opacity: 1; }
-
-.shelf-row {
-  flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-  background: rgba(255,255,255,.03); border-bottom: 4px solid #6b7d94;
-  border-radius: 4px; padding: 5px 7px 6px; position: relative;
-}
-.shelf-label {
-  font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
-  margin-bottom: 4px; display: flex; justify-content: space-between;
-}
-.racks-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: 1; }
-.rack-slot {
-  background: linear-gradient(180deg, #2b415e, #1d2e44);
-  border: 1px solid #49658a; border-radius: 5px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 4px 2px; transition: transform .2s, box-shadow .2s, border-color .2s;
-  position: relative;
-}
-.rack-slot:hover {
-  transform: translateZ(18px) translateY(-2px);
-  border-color: var(--accent);
-  box-shadow: 0 8px 18px rgba(76,201,240,.35);
-}
-.rack-slot.has-boxes {
-  background: linear-gradient(180deg, #275175, #1b3854);
-  border-color: #5ca4d6;
-}
-.rack-slot.hit {
-  border-color: var(--warn) !important;
-  box-shadow: 0 0 0 2px var(--warn), 0 0 18px rgba(255,209,102,.65) !important;
-}
-.rack-slot.dim { opacity: .32; }
-.rack-code { font-weight: 700; font-size: 12px; color: #fff; }
-.rack-meta { font-size: 10px; color: #b7d1ed; margin-top: 2px; }
-.rack-bar {
-  width: 78%; height: 4px; background: rgba(0,0,0,.4); border-radius: 2px;
-  margin-top: 4px; overflow: hidden;
-}
-.rack-bar > i { display: block; height: 100%; background: var(--good); }
-
-/* Freezer Door */
-.f-door {
-  position: absolute; inset: 4px; z-index: 10;
-  transform-style: preserve-3d;
-  transform-origin: left center;
-  transition: transform .85s cubic-bezier(.25,.8,.25,1);
-  cursor: pointer;
-}
-.freezer.open .f-door {
-  transform: rotateY(-116deg);
-  pointer-events: none;
-}
-.door-face {
-  position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden;
-}
-.door-front {
-  background: linear-gradient(145deg, #e5ecf4 0%, #b8c4d1 55%, #8c9aa8 100%);
-  border: 2px solid #f8fafc;
-  box-shadow: inset -6px 0 18px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.5);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  color: #102033;
-}
-.brand-plate {
-  font-size: 28px; font-weight: 800; letter-spacing: 4px; color: #0f253d;
-  padding: 8px 22px; border: 2px solid #48617a; border-radius: 6px;
-  background: rgba(255,255,255,.45);
-}
-.temp {
-  margin-top: 16px; font-size: 24px; font-weight: 700; font-family: monospace;
-  background: #09131f; color: #38bdf8; padding: 8px 20px; border-radius: 8px;
-  border: 2px solid #475569; box-shadow: inset 0 0 10px rgba(56,189,248,.35);
-}
-.click-me {
-  margin-top: 28px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
-  color: #1e3a5f; background: rgba(255,255,255,.65); padding: 6px 14px; border-radius: 20px;
-}
-.door-handle {
-  position: absolute; right: 18px; top: 36%; width: 16px; height: 140px;
-  background: linear-gradient(90deg, #475569, #1e293b); border-radius: 8px;
-  box-shadow: -3px 4px 10px rgba(0,0,0,.35);
-}
-.door-back {
-  background: linear-gradient(145deg, #cbd5e1, #94a3b8);
-  transform: rotateY(180deg);
-  border: 6px solid #64748b;
-}
-.f-feet {
-  position: absolute; bottom: -14px; left: 26px; right: 26px; height: 14px;
-  border-left: 24px solid #1e293b; border-right: 24px solid #1e293b;
-}
-
-/* ---------- 3D Rack View ---------- */
-.rack-scene { perspective: 1200px; width: 100%; display: flex; justify-content: center; padding: 8px 0 16px; }
-.rack {
-  width: 100%; max-width: 820px;
-  background: linear-gradient(160deg, #1b2d47, #111e32);
-  border: 2px solid #49668c; border-radius: 14px; padding: 16px;
-  box-shadow: 0 24px 50px rgba(0,0,0,.55);
-  transform: rotateX(5deg);
-}
-.rack-header-row {
-  display: grid; grid-template-columns: 64px repeat(5, 1fr); gap: 10px;
-  margin-bottom: 8px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 600;
-}
-.rack-level {
-  display: grid; grid-template-columns: 64px repeat(5, 1fr); gap: 10px;
-  align-items: stretch; margin-bottom: 10px;
-}
-.rack-level:last-child { margin-bottom: 0; }
-.level-badge {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
-  font-weight: 700; color: var(--accent);
-}
-.level-badge small { font-size: 10px; color: var(--muted); font-weight: 400; }
-
-.box-slot {
-  min-height: 78px; border-radius: 9px; padding: 8px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  transition: transform .18s, box-shadow .18s, border-color .18s;
-  position: relative;
-}
-.box-slot.empty {
-  border: 1.5px dashed #385378; background: rgba(255,255,255,.02);
-  align-items: center; justify-content: center; color: var(--muted); font-size: 12px;
-}
-.box-slot.empty:hover {
-  border-color: var(--accent); color: var(--accent); background: rgba(76,201,240,.08);
-  transform: translateY(-2px);
-}
-.box-slot.occupied {
-  background: linear-gradient(145deg, var(--bc1, #cfd9e3), var(--bc2, #8497a8));
-  color: #0f1d2e; border: 1px solid rgba(255,255,255,.65);
-  box-shadow: 0 6px 14px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.5);
-}
-.box-slot.occupied:hover {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 12px 24px rgba(0,0,0,.5);
-}
-.box-slot.hit {
-  outline: 3px solid var(--warn);
-  box-shadow: 0 0 20px rgba(255,209,102,.75) !important;
-}
-.box-slot.dim { opacity: .32; }
-.bs-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px; }
-.bs-size {
-  font-size: 10px; padding: 1px 6px; border-radius: 10px;
-  background: rgba(15,29,46,.18); font-weight: 700;
-}
-.bs-title {
-  font-size: 11px; font-weight: 600; line-height: 1.25;
-  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;
-  margin: 4px 0;
-}
-.bs-foot { font-size: 10px; font-weight: 700; opacity: .82; }
-.rack-note { margin-top: 12px; font-size: 12px; color: var(--muted); }
-
-/* ---------- 3D Cryobox View ---------- */
 .box-layout { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .box-scene { perspective: 1300px; display: flex; flex-direction: column; align-items: center; }
 .cryobox {
-  position: relative; padding: 18px; border-radius: 14px;
-  background: linear-gradient(145deg, var(--bc1, #cfd9e3), var(--bc2, #8497a8));
-  box-shadow: 0 24px 50px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.65);
+  position: relative; padding: 18px; border-radius: 16px;
+  background: linear-gradient(145deg, var(--bc1, #d8b4fe), var(--bc2, #9333ea));
+  box-shadow: 0 22px 44px rgba(15,23,42,.18), inset 0 2px 0 rgba(255,255,255,.65);
   transform-style: preserve-3d;
+  border: 2px solid rgba(255,255,255,.65);
 }
 .box-base {
-  background: #0d1829; padding: 12px; border-radius: 10px;
-  border: 2px solid rgba(15,23,42,.6); box-shadow: inset 0 4px 16px rgba(0,0,0,.75);
+  background: rgba(255,255,255,.22); backdrop-filter: blur(4px);
+  padding: 12px; border-radius: 10px;
+  border: 2px solid rgba(15,23,42,.18);
+  box-shadow: inset 0 4px 14px rgba(15,23,42,.22);
 }
 .lid {
-  position: absolute; inset: 0; border-radius: 14px; z-index: 15;
-  background: linear-gradient(145deg, var(--bc1, #cfd9e3), var(--bc2, #8497a8));
-  border: 2px solid rgba(255,255,255,.7);
-  color: #0e1d30; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; inset: 0; border-radius: 16px; z-index: 15;
+  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(226,232,240,.84));
+  border: 2px solid rgba(255,255,255,.9);
+  color: #1e293b; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 20px; text-align: center;
   transform-origin: top center;
-  transition: transform .65s cubic-bezier(.22,.85,.3,1), opacity .45s;
+  transition: transform .6s cubic-bezier(.22,.85,.3,1), opacity .42s;
   pointer-events: none;
   transform: rotateX(108deg) translateY(-12px); opacity: 0;
 }
-.cryobox.closed .lid {
-  transform: rotateX(0deg); opacity: .97; pointer-events: auto;
-}
+.cryobox.closed .lid { transform: rotateX(0deg); opacity: .96; pointer-events: auto; }
 .l-code { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
-.l-title { font-size: 15px; font-weight: 600; margin-top: 6px; }
+.l-title { font-size: 15px; font-weight: 600; margin-top: 6px; color: #475569; }
 
 .wells-grid {
-  display: grid; gap: 5px; align-items: center; justify-items: center;
-  user-select: none;
+  display: grid; gap: 5px; align-items: center; justify-items: center; user-select: none;
 }
 .wells-grid .lbl {
-  font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer;
+  font-size: 11px; font-weight: 800; color: rgba(15,23,42,.82); cursor: pointer;
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-  border-radius: 4px;
+  border-radius: 5px; background: rgba(255,255,255,.45);
 }
-.wells-grid .lbl:hover { color: var(--accent); background: rgba(76,201,240,.14); }
+.wells-grid .lbl:hover { background: #fff; color: var(--stirling-dark); }
 .well {
   width: var(--cell); height: var(--cell); border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #1e314d, #0f1b2d);
-  border: 1.5px solid #2b4263; position: relative; cursor: pointer;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.55), rgba(15,23,42,.18));
+  border: 1.5px solid rgba(15,23,42,.22); position: relative; cursor: pointer;
   transition: transform .12s, box-shadow .12s, border-color .12s;
 }
-.well:hover { transform: scale(1.12); border-color: var(--accent); z-index: 4; }
+.well:hover { transform: scale(1.12); border-color: #fff; z-index: 4; }
 .well.filled {
-  background: radial-gradient(circle at 32% 30%, var(--wc, #4cc9f0), var(--wc-dark, #1d4ed8));
-  border: 2px solid rgba(255,255,255,.75);
-  box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.45);
+  background: radial-gradient(circle at 32% 30%, var(--wc, #a3e635), var(--wc-dark, #4d7c0f));
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(15,23,42,.32), inset 0 2px 3px rgba(255,255,255,.55);
 }
 .well.sel {
-  outline: 3px solid #ffffff; outline-offset: 2px; z-index: 5; transform: scale(1.08);
+  outline: 3px solid #0f172a; outline-offset: 2px; z-index: 5; transform: scale(1.08);
 }
 .well.hit {
-  outline: 3px solid var(--warn); outline-offset: 2px;
-  box-shadow: 0 0 16px rgba(255,209,102,.85) !important;
+  outline: 3px solid #f59e0b; outline-offset: 2px;
+  box-shadow: 0 0 16px rgba(245,158,11,.9) !important;
 }
 .well.dim { opacity: .28; }
 .box-caption { margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; }
 
 /* ---------- Right Inspector Panel ---------- */
 aside#panel {
-  width: 340px; flex: none; background: rgba(14,24,42,.92);
+  width: 345px; flex: none; background: rgba(255,255,255,.94);
   border-left: 1px solid var(--line); overflow-y: auto; padding: 16px;
+  box-shadow: -4px 0 20px rgba(15,23,42,.04);
 }
 .panel-inner { display: flex; flex-direction: column; gap: 14px; }
 .card {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  padding: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; box-shadow: 0 2px 6px rgba(15,23,42,.03);
 }
 .card.hidden { display: none; }
-.card h3 { margin: 0 0 10px; font-size: 15px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
-label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
-input[type="text"], input[type="date"], select {
-  width: 100%; padding: 7px 10px; border-radius: 6px;
-  background: var(--bg2); border: 1px solid var(--line); outline: none;
+.card h3 {
+  margin: 0 0 10px; font-size: 14px; color: var(--text);
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid #eef2f6; padding-bottom: 8px;
 }
-input:focus, select:focus { border-color: var(--accent); }
+.card h3 .badge {
+  font-size: 11px; background: #eef7e8; color: var(--stirling-dark);
+  padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin: 8px 0 4px; }
+input[type="text"], input[type="date"], select {
+  width: 100%; padding: 7px 10px; border-radius: 7px;
+  background: var(--panel2); border: 1px solid var(--line); outline: none;
+}
+input:focus, select:focus { background: #fff; border-color: var(--stirling); }
 .date-row { display: flex; gap: 6px; }
 .date-row input { flex: 1; }
 .btn {
-  padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line);
+  padding: 7px 12px; border-radius: 7px; border: 1px solid var(--line);
   background: var(--panel2); color: var(--text); font-weight: 600; font-size: 13px;
+  transition: .15s;
 }
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: #04202b; border-color: var(--accent); }
-.btn.primary:hover { filter: brightness(1.08); }
-.btn.danger { background: rgba(248,113,113,.15); color: #fca5a5; border-color: rgba(248,113,113,.4); }
-.btn.danger:hover { background: rgba(248,113,113,.28); }
+.btn:hover { border-color: var(--stirling); color: var(--stirling-dark); }
+.btn.primary { background: var(--stirling); color: #fff; border-color: var(--stirling); }
+.btn.primary:hover { background: var(--stirling-dark); color: #fff; }
+.btn.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.btn.danger:hover { background: #fee2e2; }
 .row-btns { display: flex; gap: 8px; margin-top: 12px; }
 .row-btns .btn { flex: 1; }
-.sel-summary { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.sel-summary { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+
+/* Drawer Quick-Navigator inside Sidebar */
+.drawer-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 10px; }
+.drawer-tab {
+  padding: 6px 0; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--panel2); font-weight: 700; font-size: 12px; text-align: center;
+}
+.drawer-tab.active { background: var(--stirling); color: #fff; border-color: var(--stirling); }
+.drawer-slots { display: flex; flex-direction: column; gap: 6px; }
+.d-slot-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 9px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--panel2);
+  cursor: pointer; transition: .15s; text-align: left; width: 100%;
+}
+.d-slot-row:hover { border-color: var(--stirling); background: #f2f9ee; }
+.d-slot-row.empty { border-style: dashed; color: var(--muted); background: #fff; }
+.d-slot-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; border: 1px solid rgba(0,0,0,.15); }
+.d-slot-info { flex: 1; min-width: 0; }
+.d-slot-code { font-weight: 700; font-size: 12px; }
+.d-slot-title { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-slot-meta { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 
 .legend-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
 .legend-item {
-  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px;
-  background: var(--bg2); cursor: pointer; font-size: 12px;
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  background: var(--panel2); cursor: pointer; font-size: 12px; border: 1px solid transparent;
 }
-.legend-item:hover { background: var(--panel2); }
+.legend-item:hover { border-color: var(--stirling); background: #f2f9ee; }
 .legend-swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .legend-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legend-count { color: var(--muted); font-weight: 600; }
+.legend-count { color: var(--muted); font-weight: 700; }
 
-/* ---------- Modal & Tooltip & Toast ---------- */
+/* ---------- Modal, Tooltip & Toast ---------- */
 .modal-backdrop {
-  position: fixed; inset: 0; background: rgba(4,9,18,.75); backdrop-filter: blur(4px);
+  position: fixed; inset: 0; background: rgba(15,23,42,.52); backdrop-filter: blur(4px);
   display: none; align-items: center; justify-content: center; z-index: 120;
 }
 .modal-backdrop.open { display: flex; }
 .modal {
-  width: 380px; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 12px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.7);
+  width: 390px; background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px; box-shadow: 0 24px 60px rgba(15,23,42,.25);
 }
-.modal h3 { margin: 0 0 12px; color: var(--accent); }
+.modal h3 { margin: 0 0 12px; color: var(--text); }
 
 .tooltip {
   position: fixed; pointer-events: none; z-index: 150;
-  background: rgba(9,16,29,.95); border: 1px solid var(--accent);
-  border-radius: 8px; padding: 8px 11px; font-size: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,.6); display: none; max-width: 260px;
+  background: rgba(20,30,45,.95); color: #f8fafc; border: 1px solid var(--stirling);
+  border-radius: 8px; padding: 7px 11px; font-size: 12px; line-height: 1.4;
+  box-shadow: 0 10px 25px rgba(15,23,42,.28); display: none; max-width: 260px;
 }
 .toast {
-  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
-  background: #0f2942; border: 1px solid var(--accent); color: #fff;
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #1b2838; border: 1px solid var(--stirling); color: #fff;
   padding: 9px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
   opacity: 0; pointer-events: none; transition: .25s; z-index: 200;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast.err { background: #45121b; border-color: var(--danger); color: #fecaca; }
+.toast.err { background: #991b1b; border-color: #f87171; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand" id="brandHome">❄ Freezer Inventory <small>Sterling -80°C</small></div>
+  <div class="brand" id="brandHome">
+    <span class="brand-dot"></span>
+    <span>STIRLING <small>ULTRACOLD -80°C</small></span>
+  </div>
   <nav class="crumbs" id="crumbs"></nav>
   <div class="spacer"></div>
   <div class="door-controls">
     <div class="door-timer hidden" id="doorTimer">Door open 00:00</div>
-    <button class="door-toggle-btn" id="doorToggleBtn">Open Door</button>
+    <button class="hdr-btn" id="doorToggleBtn">Open Door</button>
   </div>
   <div class="search-wrap" id="searchWrap">
     <input id="search" type="text" autocomplete="off"
@@ -446,38 +339,19 @@ input:focus, select:focus { border-color: var(--accent); }
 
 <main>
   <div class="stage" id="stage">
-    <!-- Freezer View -->
+    <!-- 3D Freezer View -->
     <section class="view active" id="view-freezer">
-      <div class="hint" id="freezerHint">Click the <b>Sterling -80°C</b> door to open the freezer, then click any rack.</div>
-      <div class="scene">
-        <div class="freezer" id="freezer">
-          <div class="f-face f-body"></div>
-          <div class="f-face f-left"></div>
-          <div class="f-face f-top"></div>
-          <div class="interior" id="interior"></div>
-          <div class="mist"></div>
-          <div class="f-face f-door" id="door" title="Click to open the freezer">
-            <div class="door-face door-front">
-              <div class="brand-plate">STERLING</div>
-              <div class="temp">-80 °C</div>
-              <div class="click-me">CLICK THE DOOR TO OPEN</div>
-              <div class="door-handle"></div>
-            </div>
-            <div class="door-face door-back"></div>
-          </div>
-          <div class="f-feet"></div>
-        </div>
+      <div class="hud-top" id="hudHint">Click the <b>Stirling Ultracold</b> door to open · Drag to orbit · Scroll to zoom</div>
+      <div id="threeContainer"></div>
+      <div class="hud-bottom">
+        <button class="hud-pill primary" id="btnOuterDoor">Open Outer Door</button>
+        <button class="hud-pill" id="btnInnerDoors">Open All Inner Doors</button>
+        <button class="hud-pill hidden" id="btnCloseDrawer">Push Drawer Back In</button>
+        <button class="hud-pill" id="btnResetCam">Reset Camera</button>
       </div>
     </section>
 
-    <!-- Rack View -->
-    <section class="view" id="view-rack">
-      <div class="hint" id="rackHint"></div>
-      <div class="rack-scene"><div class="rack" id="rack"></div></div>
-      <div class="rack-note">Depth 1 = inwards (back of the freezer) &rarr; Depth 5 = outwards (front, closest to you)</div>
-    </section>
-
-    <!-- Box View -->
+    <!-- Cryobox View -->
     <section class="view" id="view-box">
       <div class="hint" id="boxHint"></div>
       <div class="box-layout">
@@ -495,14 +369,22 @@ input:focus, select:focus { border-color: var(--accent); }
   <aside id="panel">
     <div class="panel-inner">
       <div class="card" id="overviewCard">
-        <h3>Sterling -80°C Overview</h3>
+        <h3>Stirling -80°C Overview <span class="badge">Live 3D</span></h3>
         <div class="sel-summary" id="overviewStats">Loading freezer inventory...</div>
         <div class="sel-summary">
-          <b>Navigation:</b><br>
-          1. Open the freezer door (5 shelves &times; 5 racks).<br>
-          2. Click a rack (e.g. <b>4-1</b>) to pull out its 5&times;5 box matrix.<br>
-          3. Click a box (e.g. <b>4-1-A1</b>) to inspect or edit 9&times;9 / 10&times;10 vials.
+          <b>How to navigate:</b><br>
+          1. Click the green-handled outer door to swing it open.<br>
+          2. Click any of the <b>5 inner insulated doors</b> (Shelves 1–5) to reveal each shelf.<br>
+          3. Click any <b>drawer (A–E)</b> inside racks 1–5 to slide it straight out.<br>
+          4. Click a colored cryobox (or an empty slot) to inspect, edit, or create a box.
         </div>
+      </div>
+
+      <div class="card hidden" id="drawerCard">
+        <h3><span id="drawerCardTitle">Drawer 4-1-A</span> <span class="badge" id="drawerBadge">5 slots</span></h3>
+        <div class="sel-summary">Switch vertical drawer (A top &rarr; E bottom) or click a box slot (1 inwards &rarr; 5 outwards):</div>
+        <div class="drawer-tabs" id="drawerTabs"></div>
+        <div class="drawer-slots" id="drawerSlotsList"></div>
       </div>
 
       <div class="card hidden" id="boxCard">
@@ -554,7 +436,7 @@ input:focus, select:focus { border-color: var(--accent); }
     <label for="nbTitle">Title / description</label>
     <input type="text" id="nbTitle" placeholder="e.g. HeLa stocks 12/2026">
     <label for="nbStyle">Box style / color</label>
-    <input type="text" id="nbStyle" list="styleList" value="Plastic Box">
+    <input type="text" id="nbStyle" list="styleList" value="Purple box">
     <label for="nbSize">Grid dimensions</label>
     <select id="nbSize">
       <option value="9">9 &times; 9 (81 vials, A1–I9)</option>
@@ -568,10 +450,11 @@ input:focus, select:focus { border-color: var(--accent); }
 </div>
 
 <datalist id="styleList">
-  <option value="Plastic Box">
-  <option value="Pink box">
+  <option value="Purple box">
   <option value="Blue box">
+  <option value="Pink box">
   <option value="Green box">
+  <option value="Plastic Box">
   <option value="Cardboard Box">
 </datalist>
 <datalist id="nameList"></datalist>
@@ -588,16 +471,17 @@ const RACK_LETTERS = 'ABCDE';
 const state = {
   view: 'freezer',
   doorOpen: false,
+  innerOpen: [false, false, false, false, false], // One door per shelf (1–5)
   doorOpenedAt: null,
   freezerData: null,
-  rack: null,
-  rackData: null,
+  boxesByCode: new Map(), // code -> box summary dict
+  openDrawer: null,       // { shelf, rack, letter } or null
   box: null,
   pendingNewCode: null,
   sel: new Set(),
   anchor: null,
   dragging: false,
-  search: { q: '', vials: [], boxes: new Set(), racks: new Set(), wells: new Map() },
+  search: { q: '', vials: [], boxes: new Set(), racks: new Set(), drawers: new Set(), wells: new Map() },
 };
 const knownNames = new Set();
 const wellEls = new Map();
@@ -645,17 +529,18 @@ const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) {
 function colorFor(name) {
   let x = 2166136261;
   for (const ch of String(name).toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
-  const hue = x % 360, sat = 62 + ((x >>> 9) % 3) * 10, light = 48 + ((x >>> 13) % 3) * 6;
-  return { c: `hsl(${hue} ${sat}% ${light}%)`, d: `hsl(${hue} ${sat}% ${light - 22}%)` };
+  const hue = x % 360, sat = 66 + ((x >>> 9) % 3) * 10, light = 50 + ((x >>> 13) % 3) * 6;
+  return { c: `hsl(${hue} ${sat}% ${light}%)`, d: `hsl(${hue} ${sat}% ${light - 20}%)` };
 }
 
 function styleColors(style) {
   const s = (style || '').toLowerCase();
-  if (s.includes('pink')) return ['#ffc2dc', '#e0689b'];
-  if (s.includes('blue')) return ['#a8d2ff', '#4f8fd9'];
-  if (s.includes('green')) return ['#c2eebd', '#5aae61'];
-  if (s.includes('cardboard')) return ['#e8cfa5', '#b08d57'];
-  return ['#cfd9e3', '#8497a8'];
+  if (s.includes('purple') || s.includes('violet')) return ['#c084fc', '#8b3fd9'];
+  if (s.includes('pink') || s.includes('red')) return ['#f9a8d4', '#db528e'];
+  if (s.includes('blue')) return ['#93c5fd', '#3b82f6'];
+  if (s.includes('green')) return ['#86efac', '#38a169'];
+  if (s.includes('cardboard')) return ['#e6cca0', '#b8945c'];
+  return ['#cbd5e1', '#8899ab'];
 }
 
 function applyBoxColors(el, style) {
@@ -664,18 +549,45 @@ function applyBoxColors(el, style) {
   el.style.setProperty('--bc2', b);
 }
 
+function innerDoorIndexForShelf(shelf) {
+  return shelf - 1; // Shelf 1 -> 0, ..., Shelf 5 -> 4
+}
+
 const pad = n => String(n).padStart(2, '0');
 function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 const searchActive = () => !!state.search.q;
 
-/* ---------------- Door & Timer ---------------- */
-function setDoor(open) {
-  if (open === state.doorOpen) return;
+/* ---------------- Door Timer & UI Controls ---------------- */
+function setOuterDoor(open) {
   state.doorOpen = open;
-  $('freezer').classList.toggle('open', open);
-  $('doorToggleBtn').textContent = open ? 'Close Door' : 'Open Door';
+  if (!open) {
+    state.innerOpen = [false, false, false, false, false];
+    closeActiveDrawer(false);
+    focusCameraPreset('closed');
+  } else {
+    focusCameraPreset('open');
+  }
   state.doorOpenedAt = open ? Date.now() : null;
+  updateDoorButtons();
   updateTimer();
+  updateHudHint();
+}
+
+function toggleAllInnerDoors() {
+  if (!state.doorOpen) setOuterDoor(true);
+  const allOpen = state.innerOpen.every(Boolean);
+  state.innerOpen = state.innerOpen.map(() => !allOpen);
+  if (allOpen) closeActiveDrawer(false);
+  updateDoorButtons();
+  updateHudHint();
+}
+
+function updateDoorButtons() {
+  $('doorToggleBtn').textContent = state.doorOpen ? 'Close Door' : 'Open Door';
+  $('btnOuterDoor').textContent = state.doorOpen ? 'Close Outer Door' : 'Open Outer Door';
+  const allInner = state.innerOpen.every(Boolean);
+  $('btnInnerDoors').textContent = allInner ? 'Close Inner Doors' : 'Open All Inner Doors';
+  $('btnCloseDrawer').classList.toggle('hidden', !state.openDrawer);
 }
 
 function updateTimer() {
@@ -690,145 +602,859 @@ function updateTimer() {
 }
 setInterval(updateTimer, 1000);
 
+function updateHudHint() {
+  const el = $('hudHint');
+  if (state.openDrawer) {
+    const { shelf, rack, letter } = state.openDrawer;
+    el.innerHTML = `Drawer <b>${shelf}-${rack}-${letter}</b> pulled out — click any box (1 inwards &rarr; 5 outwards) or an empty slot to add one`;
+  } else if (!state.doorOpen) {
+    el.innerHTML = 'Click the <b>Stirling Ultracold</b> door to open &middot; Drag to orbit &middot; Scroll to zoom';
+  } else if (!state.innerOpen.some(Boolean)) {
+    el.innerHTML = 'Click any of the <b>5 inner insulated doors</b> (green handles) to reveal the shelves';
+  } else {
+    el.innerHTML = 'Click any <b>metal drawer (A–E)</b> inside racks 1–5 to slide it straight out';
+  }
+}
+
 /* ---------------- Views & Breadcrumbs ---------------- */
 function showView(name) {
   state.view = name;
-  for (const v of ['freezer', 'rack', 'box']) {
-    $(`view-${v}`).classList.toggle('active', v === name);
-  }
+  $('view-freezer').classList.toggle('active', name === 'freezer');
+  $('view-box').classList.toggle('active', name === 'box');
+
   $('overviewCard').classList.toggle('hidden', name !== 'freezer');
+  $('drawerCard').classList.toggle('hidden', name !== 'freezer' || !state.openDrawer);
   $('boxCard').classList.toggle('hidden', name !== 'box');
   $('vialCard').classList.toggle('hidden', name !== 'box');
   $('legendCard').classList.toggle('hidden', name !== 'box');
+
   renderCrumbs();
+  if (name === 'freezer') resizeThree();
 }
 
 function renderCrumbs() {
   const c = $('crumbs');
   c.replaceChildren();
-  const fBtn = h('button', {
-    class: `crumb ${state.view === 'freezer' ? 'current' : ''}`,
-    text: 'Sterling -80°C',
-    onclick: () => { if (state.view !== 'freezer') loadFreezer(); }
-  });
-  c.append(fBtn);
+  c.append(h('button', {
+    class: `crumb ${state.view === 'freezer' && !state.openDrawer ? 'current' : ''}`,
+    text: 'Stirling -80°C',
+    onclick: () => {
+      if (state.view !== 'freezer') showView('freezer');
+      closeActiveDrawer(true);
+    }
+  }));
 
-  if (state.rack && (state.view === 'rack' || state.view === 'box')) {
+  if (state.openDrawer) {
+    const { shelf, rack, letter } = state.openDrawer;
     c.append(h('span', { class: 'sep', text: '›' }));
     c.append(h('button', {
-      class: `crumb ${state.view === 'rack' ? 'current' : ''}`,
-      text: `Rack ${state.rack.shelf}-${state.rack.rack}`,
-      onclick: () => { if (state.view !== 'rack') openRack(state.rack.shelf, state.rack.rack); }
+      class: `crumb ${state.view === 'freezer' ? 'current' : ''}`,
+      text: `Drawer ${shelf}-${rack}-${letter}`,
+      onclick: () => {
+        if (state.view !== 'freezer') showView('freezer');
+      }
     }));
   }
+
   if (state.box && state.view === 'box') {
     c.append(h('span', { class: 'sep', text: '›' }));
     c.append(h('span', { class: 'crumb current', text: `Box ${state.box.code}` }));
   }
 }
 
-/* ---------------- Freezer View ---------------- */
-const loadFreezer = guard(async () => {
-  state.freezerData = await api('/api/freezer');
-  renderFreezer();
-  showView('freezer');
-});
+/* ========================================================================= */
+/*                       THREE.JS 3D STIRLING FREEZER                        */
+/* ========================================================================= */
+let scene, camera, renderer, raycaster;
+let outerDoorPivot;
+let innerDoorPivots = [];
+let drawerObjects = new Map(); // "s-r-letter" -> { group, baseZ, targetZ, shelf, rack, letter, slots: Map(depth -> obj) }
+let interactiveMeshes = [];
 
-function renderFreezer() {
-  const interior = $('interior');
-  interior.replaceChildren();
-  const byPos = new Map(state.freezerData.racks.map(r => [`${r.shelf}-${r.rack}`, r]));
-  let totalBoxes = 0, totalVials = 0;
+// Smooth orbit camera state (spherical around target)
+const camCtrl = {
+  theta: -0.34, phi: 1.44, radius: 13.0,
+  targetTheta: -0.34, targetPhi: 1.44, targetRadius: 13.0,
+  target: new THREE.Vector3(0, 4.55, 0.2),
+  desiredTarget: new THREE.Vector3(0, 4.55, 0.2),
+  dragging: false, moved: 0, lastX: 0, lastY: 0,
+};
 
-  for (let s = 1; s <= 5; s++) {
-    const grid = h('div', { class: 'racks-grid' });
-    for (let r = 1; r <= 5; r++) {
-      const code = `${s}-${r}`;
-      const info = byPos.get(code) || { boxes: 0, vials: 0, capacity: 25 };
-      totalBoxes += info.boxes;
-      totalVials += info.vials;
-      const hit = state.search.racks.has(code);
-      const slot = h('button', {
-        class: `rack-slot ${info.boxes > 0 ? 'has-boxes' : ''} ${hit ? 'hit' : ''} ${searchActive() && !hit ? 'dim' : ''}`,
-        title: `Open Rack ${code} (${info.boxes}/25 boxes, ${info.vials} vials)`,
-        onclick: () => openRack(s, r),
-      },
-        h('div', { class: 'rack-code', text: code }),
-        h('div', { class: 'rack-meta', text: `${info.boxes}/25 box` }),
-        h('div', { class: 'rack-bar' }, h('i', { style: `width:${Math.round((info.boxes / 25) * 100)}%` }))
-      );
-      grid.append(slot);
-    }
-    interior.append(h('div', { class: 'shelf-row' },
-      h('div', { class: 'shelf-label' }, h('span', { text: `Shelf ${s}` }), h('span', { text: 'Racks 1–5' })),
-      grid
-    ));
+function focusCameraPreset(preset, drawerObj = null) {
+  if (preset === 'closed') {
+    camCtrl.targetTheta = -0.36;
+    camCtrl.targetPhi = 1.45;
+    camCtrl.targetRadius = 13.2;
+    camCtrl.desiredTarget.set(0, 4.55, 0.2);
+  } else if (preset === 'open') {
+    camCtrl.targetTheta = -0.16;
+    camCtrl.targetPhi = 1.46;
+    camCtrl.targetRadius = 11.4;
+    camCtrl.desiredTarget.set(0.15, 4.35, 0.4);
+  } else if (preset === 'drawer' && drawerObj) {
+    const dx = drawerObj.group.position.x;
+    const dy = drawerObj.group.position.y;
+    camCtrl.targetTheta = dx >= 0 ? -0.58 : 0.58;
+    camCtrl.targetPhi = 1.02;
+    camCtrl.targetRadius = 5.4;
+    camCtrl.desiredTarget.set(dx, dy + 0.1, 3.35);
   }
-  $('overviewStats').innerHTML = `Total stored: <b>${totalBoxes}</b> cryoboxes &middot; <b>${totalVials}</b> vials across 25 racks.`;
 }
 
-/* ---------------- Rack View ---------------- */
-const openRack = guard(async (shelf, rack) => {
-  setDoor(true);
-  state.rack = { shelf, rack };
-  state.rackData = await api(`/api/rack/${shelf}/${rack}`);
-  renderRack();
-  showView('rack');
-});
+function makeDoorFrontTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 768; cv.height = 1320;
+  const ctx = cv.getContext('2d');
+  // Off-white matte enamel surface
+  const g = ctx.createLinearGradient(0, 0, 768, 1320);
+  g.addColorStop(0, '#f3f6f5');
+  g.addColorStop(1, '#e2e7e6');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 768, 1320);
 
-function renderRack() {
-  const { shelf, rack, boxes } = state.rackData;
-  const bySlot = new Map(boxes.map(b => [`${b.rack_shelf}${b.depth}`, b]));
-  $('rackHint').replaceChildren(
-    'Rack ', h('b', { text: `${shelf}-${rack}` }),
-    ` — ${boxes.length} / 25 box slots occupied. Click a box to open it, or click an empty slot to add one.`
-  );
+  // Subtle Energy Star badge top-left
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(42, 132, 62, 62);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px Segoe UI, sans-serif';
+  ctx.fillText('ENERGY', 48, 178);
+  ctx.fillText('STAR', 56, 190);
 
-  const el = $('rack');
-  el.replaceChildren();
-  const hdr = h('div', { class: 'rack-header-row' }, h('div', { text: 'Level' }));
-  for (let d = 1; d <= 5; d++) {
-    hdr.append(h('div', { text: d === 1 ? '1 (Inwards)' : d === 5 ? '5 (Outwards)' : `Depth ${d}` }));
+  // Lab tag top-left
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(42, 42, 86, 36);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 16px Segoe UI, sans-serif';
+  ctx.fillText('LAB -80', 52, 66);
+
+  // Stirling 5-petal logo (upper-right area, matching photo)
+  const cx = 530, cy = 225;
+  const angles = [-Math.PI / 2, -Math.PI / 2 + 1.25, -Math.PI / 2 + 2.5, -Math.PI / 2 + 3.75, -Math.PI / 2 + 5.0];
+  angles.forEach((a, i) => {
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * 28, cy + Math.sin(a) * 28);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 11, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i === 4 ? '#6eb04c' : '#4a5568';
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // STIRLING ULTRACOLD text
+  ctx.fillStyle = '#475569';
+  ctx.textAlign = 'center';
+  ctx.font = '600 54px Segoe UI, sans-serif';
+  ctx.fillText('STIRLING', cx, cy + 96);
+  ctx.font = '300 33px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('ULTRACOLD', cx, cy + 136);
+
+  // Subtle click cue near bottom
+  ctx.fillStyle = 'rgba(110,176,76,0.14)';
+  ctx.fillRect(214, 1120, 340, 54);
+  ctx.fillStyle = '#457a2a';
+  ctx.font = '700 20px Segoe UI, sans-serif';
+  ctx.fillText('CLICK DOOR TO OPEN', 384, 1154);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function makeScreenTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 320; cv.height = 240;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#536270';
+  ctx.fillRect(0, 0, 320, 240);
+  ctx.fillStyle = '#8aa1b1';
+  ctx.fillRect(14, 14, 292, 212);
+
+  // Small 5-petal icon on display
+  const cx = 160, cy = 88;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 15, 7.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.restore();
   }
-  el.append(hdr);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 40px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('-80°C', 160, 190);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
 
-  for (const letter of RACK_LETTERS) {
-    const row = h('div', { class: 'rack-level' },
-      h('div', { class: 'level-badge' }, h('span', { text: letter }), h('small', { text: 'Shelf' }))
+function makeNumberTexture(numText) {
+  const cv = document.createElement('canvas');
+  cv.width = 96; cv.height = 96;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 96, 96);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '900 66px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(numText), 48, 50);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function makeBoxLidTexture(code, title, style) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  const [c1, c2] = styleColors(style);
+  const g = ctx.createLinearGradient(0, 0, 256, 256);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle frost + grid lines (like real cryobox lids in photos)
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i < 9; i++) {
+    const p = (256 / 9) * i;
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(256, p); ctx.stroke();
+  }
+  // White label strip
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillRect(16, 86, 224, 84);
+  ctx.fillStyle = '#0f172a';
+  ctx.textAlign = 'center';
+  ctx.font = '800 32px Segoe UI, sans-serif';
+  ctx.fillText(code, 128, 122);
+  ctx.font = '600 18px Segoe UI, sans-serif';
+  ctx.fillStyle = '#334155';
+  const shortTitle = (title || style || '').slice(0, 20);
+  ctx.fillText(shortTitle, 128, 152);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function initThree() {
+  const container = $('threeContainer');
+  if (typeof THREE === 'undefined') {
+    container.innerHTML = '<div style="padding:40px;text-align:center;color:#64748b;">Could not load Three.js CDN (check internet connection).</div>';
+    return;
+  }
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(38, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  raycaster = new THREE.Raycaster();
+
+  // Bright Lab Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const dir1 = new THREE.DirectionalLight(0xffffff, 0.65);
+  dir1.position.set(-7, 14, 12);
+  dir1.castShadow = true;
+  dir1.shadow.mapSize.set(1024, 1024);
+  scene.add(dir1);
+
+  const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.35);
+  dir2.position.set(10, 6, 8);
+  scene.add(dir2);
+
+  // Subtle lab floor shadow plane
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    new THREE.ShadowMaterial({ opacity: 0.14 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  buildFreezerModel();
+  bindThreeEvents();
+  animate();
+}
+
+function buildFreezerModel() {
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xebefee, roughness: 0.45, metalness: 0.05 });
+  const frostMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fb, roughness: 0.85, metalness: 0.02 });
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x72b04e, roughness: 0.38, metalness: 0.08 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.4 });
+  const shelfMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55, metalness: 0.35 });
+
+  // Feet
+  for (const fx of [-1.95, 1.95]) {
+    for (const fz of [-1.6, 1.6]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.32), darkMetal);
+      foot.position.set(fx, 0.1, fz);
+      foot.castShadow = true;
+      scene.add(foot);
+    }
+  }
+
+  // Hollow Cabinet Walls (x: -2.3..2.3, y: 0.2..8.2, z: -2.0..2.0)
+  const addWall = (w, h, d, x, y, z, mat = whiteMat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  };
+  addWall(0.36, 8.0, 4.0, -2.12, 4.2, 0);   // Left wall
+  addWall(0.36, 8.0, 4.0,  2.12, 4.2, 0);   // Right wall
+  addWall(4.60, 0.36, 4.0, 0, 8.02, 0);     // Top wall
+  addWall(4.60, 0.36, 4.0, 0, 0.38, 0);     // Bottom wall
+  addWall(4.20, 7.60, 0.18, 0, 4.2, -1.91, frostMat); // Back wall
+
+  // Shelf numbers 1..5 on left front frame (exact match to real freezer)
+  const shelfHeight = 7.24 / 5;
+  for (let s = 1; s <= 5; s++) {
+    const sy = 7.82 - (s - 0.5) * shelfHeight;
+    const lbl = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.28, 0.28),
+      new THREE.MeshBasicMaterial({ map: makeNumberTexture(s), transparent: true })
     );
-    for (let d = 1; d <= 5; d++) {
-      const code = `${shelf}-${rack}-${letter}${d}`;
-      const b = bySlot.get(`${letter}${d}`);
-      if (b) {
-        const hit = state.search.boxes.has(code);
-        const card = h('button', {
-          class: `box-slot occupied ${hit ? 'hit' : ''} ${searchActive() && !hit ? 'dim' : ''}`,
-          onclick: () => openBox(code),
-        },
-          h('div', { class: 'bs-top' }, h('span', { text: code }), h('span', { class: 'bs-size', text: `${b.size}×${b.size}` })),
-          h('div', { class: 'bs-title', text: b.title || b.style }),
-          h('div', { class: 'bs-foot', text: `${b.vial_count}/${b.capacity} vials` })
-        );
-        applyBoxColors(card, b.style);
-        row.append(card);
-      } else {
-        row.append(h('button', {
-          class: `box-slot empty ${searchActive() ? 'dim' : ''}`,
-          text: `+ ${letter}${d}`,
-          title: `Add new box at ${code}`,
-          onclick: () => openNewBoxModal(code),
-        }));
+    lbl.position.set(-2.12, sy, 2.008);
+    scene.add(lbl);
+  }
+  // Rack numbers 1..5 on top front frame
+  const rackWidth = 3.84 / 5;
+  for (let r = 1; r <= 5; r++) {
+    const rx = -1.92 + (r - 0.5) * rackWidth;
+    const lbl = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.24),
+      new THREE.MeshBasicMaterial({ map: makeNumberTexture(r), transparent: true })
+    );
+    lbl.position.set(rx, 8.02, 2.008);
+    scene.add(lbl);
+  }
+
+  // Horizontal Shelf Plates (separating Shelves 1-5)
+  for (let s = 1; s <= 4; s++) {
+    const divY = 7.82 - s * shelfHeight;
+    addWall(3.88, 0.05, 3.74, 0, divY, 0.02, shelfMetal);
+  }
+
+  // Stirling Green Chamfered Top Hood (y: 8.2..9.35)
+  const hoodMain = new THREE.Mesh(new THREE.BoxGeometry(4.66, 1.12, 3.9), greenMat);
+  hoodMain.position.set(0, 8.76, -0.02);
+  hoodMain.castShadow = true;
+  scene.add(hoodMain);
+
+  const hoodFront = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.06, 0.28), greenMat);
+  hoodFront.position.set(0, 8.76, 1.98);
+  scene.add(hoodFront);
+
+  // Central Recessed Touchscreen (-80°C)
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.80, 0.08), darkMetal);
+  bezel.position.set(0, 8.77, 2.11);
+  scene.add(bezel);
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 0.66),
+    new THREE.MeshBasicMaterial({ map: makeScreenTexture() })
+  );
+  screen.position.set(0, 8.77, 2.155);
+  scene.add(screen);
+
+  // Build 5 Shelves × 5 Racks × 5 Sliding Drawers (A-E)
+  for (let s = 1; s <= 5; s++) {
+    const topY = 7.82 - (s - 1) * shelfHeight;
+    const usableH = shelfHeight - 0.08;
+    const drawerStep = usableH / 5;
+
+    for (let r = 1; r <= 5; r++) {
+      const rx = -1.92 + (r - 0.5) * rackWidth;
+      for (let li = 0; li < 5; li++) {
+        const letter = RACK_LETTERS[li];
+        const dy = (topY - 0.04) - (li + 0.5) * drawerStep;
+        buildDrawerUnit(s, r, letter, rx, dy);
       }
     }
-    el.append(row);
+  }
+
+  // 5 Equal Inner Insulated Doors — one per shelf 1–5 (hinged on RIGHT at x = 1.94, z = 1.94)
+  for (let s = 1; s <= 5; s++) {
+    const yMax = 7.82 - (s - 1) * shelfHeight - 0.02;
+    const yMin = 7.82 - s * shelfHeight + 0.02;
+    const hDoor = yMax - yMin;
+    const label = `Shelf ${s}`;
+    const idx = s - 1;
+
+    const pivot = new THREE.Group();
+    pivot.position.set(1.94, (yMin + yMax) / 2, 1.94);
+
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(3.88, hDoor, 0.08), frostMat);
+    panel.position.set(-1.94, 0, 0.04);
+    panel.userData = { type: 'innerDoor', idx, label };
+    pivot.add(panel);
+    interactiveMeshes.push(panel);
+
+    // Green left handle strip (uniform size across all 5 shelves)
+    const gStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, hDoor * 0.68, 0.12), greenMat);
+    gStrip.position.set(-3.68, 0, 0.08);
+    gStrip.userData = { type: 'innerDoor', idx, label };
+    pivot.add(gStrip);
+    interactiveMeshes.push(gStrip);
+
+    // Subtle border outline
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(3.88, hDoor, 0.08)),
+      new THREE.LineBasicMaterial({ color: 0xb8c5d3 })
+    );
+    edges.position.copy(panel.position);
+    pivot.add(edges);
+
+    scene.add(pivot);
+    innerDoorPivots.push(pivot);
+  }
+
+  // Main Outer Door (hinged on RIGHT at x = 2.30, z = 2.02)
+  outerDoorPivot = new THREE.Group();
+  outerDoorPivot.position.set(2.30, 4.2, 2.02);
+
+  const frontTex = makeDoorFrontTexture();
+  const doorMats = [
+    whiteMat, whiteMat, whiteMat, whiteMat,
+    new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.42, metalness: 0.04 }), // +Z front
+    new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.65, metalness: 0.25 }), // -Z frosted back
+  ];
+  const outerDoor = new THREE.Mesh(new THREE.BoxGeometry(4.60, 8.00, 0.22), doorMats);
+  outerDoor.position.set(-2.30, 0, 0.11);
+  outerDoor.castShadow = true;
+  outerDoor.userData = { type: 'outerDoor' };
+  outerDoorPivot.add(outerDoor);
+  interactiveMeshes.push(outerDoor);
+
+  // Iconic Stirling Green Ergonomic D-Handle on LEFT edge
+  const handleGroup = new THREE.Group();
+  handleGroup.position.set(-4.52, -0.35, 0.26);
+  const hTop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.34), greenMat);
+  hTop.position.set(-0.08, 0.42, 0.08);
+  const hBot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.34), greenMat);
+  hBot.position.set(-0.08, -0.42, 0.08);
+  const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.98, 0.16), greenMat);
+  hBar.position.set(-0.16, 0, 0.22);
+  [hTop, hBot, hBar].forEach(m => {
+    m.userData = { type: 'outerDoor' };
+    handleGroup.add(m);
+    interactiveMeshes.push(m);
+  });
+  outerDoorPivot.add(handleGroup);
+
+  scene.add(outerDoorPivot);
+}
+
+function buildDrawerUnit(shelf, rack, letter, x, y) {
+  const key = `${shelf}-${rack}-${letter}`;
+  const group = new THREE.Group();
+  const baseZ = 0.06;
+  group.position.set(x, y, baseZ);
+
+  const trayMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.55, metalness: 0.3 });
+  const frontMat = new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.65, metalness: 0.15 });
+
+  // Tray bottom + side rails
+  const trayBottom = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.025, 3.56), trayMat);
+  trayBottom.position.set(0, -0.105, 0);
+  group.add(trayBottom);
+
+  for (const sx of [-0.33, 0.33]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 3.56), trayMat);
+    rail.position.set(sx, -0.04, 0);
+    group.add(rail);
+  }
+
+  // Frosted Front Faceplate (clickable handle to pull this drawer out!)
+  const face = new THREE.Mesh(new THREE.BoxGeometry(0.69, 0.22, 0.05), frontMat);
+  face.position.set(0, 0, 1.79);
+  face.userData = { type: 'drawer', shelf, rack, letter, key };
+  group.add(face);
+  interactiveMeshes.push(face);
+
+  // Subtle pull lip outline
+  const faceEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.69, 0.22, 0.05)),
+    new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+  );
+  faceEdge.position.copy(face.position);
+  group.add(faceEdge);
+
+  // 5 Box Slots (depth 1 back/inwards -> depth 5 front/outwards)
+  const slots = new Map();
+  for (let d = 1; d <= 5; d++) {
+    const localZ = -1.38 + (d - 1) * 0.69;
+    const code = `${shelf}-${rack}-${letter}${d}`;
+
+    // Ghost / occupied box mesh (updated dynamically from DB)
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.60, 0.18, 0.61),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.16, roughness: 0.4 })
+    );
+    mesh.position.set(0, -0.005, localZ);
+    mesh.userData = { type: 'boxSlot', shelf, rack, letter, depth: d, code };
+    group.add(mesh);
+    interactiveMeshes.push(mesh);
+
+    const outline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.60, 0.18, 0.61)),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 })
+    );
+    outline.position.copy(mesh.position);
+    group.add(outline);
+
+    slots.set(d, { mesh, outline, code });
+  }
+
+  scene.add(group);
+  drawerObjects.set(key, { group, face, faceMat: frontMat, baseZ, targetZ: baseZ, shelf, rack, letter, key, slots });
+}
+
+function syncBoxesTo3D() {
+  for (const [key, dr] of drawerObjects) {
+    let occupiedInDrawer = 0;
+    const drawerHit = state.search.drawers.has(key);
+
+    for (const [d, slot] of dr.slots) {
+      const box = state.boxesByCode.get(slot.code);
+      const isHit = state.search.boxes.has(slot.code);
+      const dimmed = searchActive() && !isHit;
+
+      if (box) {
+        occupiedInDrawer++;
+        const [c1] = styleColors(box.style);
+        const sideMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(c1),
+          transparent: true,
+          opacity: dimmed ? 0.22 : 0.86,
+          roughness: 0.32,
+          emissive: isHit ? new THREE.Color(0xf59e0b) : new THREE.Color(0x000000),
+          emissiveIntensity: isHit ? 0.55 : 0,
+        });
+        const topMat = new THREE.MeshStandardMaterial({
+          map: makeBoxLidTexture(box.code, box.title, box.style),
+          transparent: true,
+          opacity: dimmed ? 0.25 : 0.96,
+          roughness: 0.38,
+          emissive: isHit ? new THREE.Color(0xf59e0b) : new THREE.Color(0x000000),
+          emissiveIntensity: isHit ? 0.38 : 0,
+        });
+        slot.mesh.material = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+        slot.outline.material.color.setHex(isHit ? 0xf59e0b : 0xffffff);
+        slot.outline.material.opacity = isHit ? 1.0 : 0.55;
+      } else {
+        slot.mesh.material = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          transparent: true,
+          opacity: state.openDrawer && state.openDrawer.key === key ? 0.18 : 0.04,
+          roughness: 0.7,
+        });
+        slot.outline.material.color.setHex(0x64748b);
+        slot.outline.material.opacity = state.openDrawer && state.openDrawer.key === key ? 0.45 : 0.12;
+      }
+    }
+
+    // Color the drawer front face slightly when it contains boxes or search hits
+    if (drawerHit) {
+      dr.faceMat.color.setHex(0xfef08a);
+      dr.faceMat.emissive.setHex(0xd97706);
+      dr.faceMat.emissiveIntensity = 0.45;
+    } else if (occupiedInDrawer > 0) {
+      dr.faceMat.color.setHex(0xd6ecce);
+      dr.faceMat.emissive.setHex(0x000000);
+      dr.faceMat.emissiveIntensity = 0;
+    } else {
+      dr.faceMat.color.setHex(0xeaf0f6);
+      dr.faceMat.emissive.setHex(0x000000);
+      dr.faceMat.emissiveIntensity = 0;
+    }
   }
 }
 
+function openDrawer3D(shelf, rack, letter) {
+  if (!state.doorOpen) setOuterDoor(true);
+  const doorIdx = innerDoorIndexForShelf(shelf);
+  state.innerOpen[doorIdx] = true;
+
+  // Push any previous drawer back in
+  for (const dr of drawerObjects.values()) dr.targetZ = dr.baseZ;
+
+  const key = `${shelf}-${rack}-${letter}`;
+  const dr = drawerObjects.get(key);
+  if (!dr) return;
+
+  dr.targetZ = 3.45; // Slides smoothly straight out of the freezer!
+  state.openDrawer = { shelf, rack, letter, key };
+  focusCameraPreset('drawer', dr);
+  syncBoxesTo3D();
+  renderDrawerSidebar();
+  updateDoorButtons();
+  updateHudHint();
+  showView('freezer');
+}
+
+function closeActiveDrawer(resetCam = true) {
+  for (const dr of drawerObjects.values()) dr.targetZ = dr.baseZ;
+  state.openDrawer = null;
+  if (resetCam) focusCameraPreset(state.doorOpen ? 'open' : 'closed');
+  syncBoxesTo3D();
+  updateDoorButtons();
+  updateHudHint();
+  $('drawerCard').classList.add('hidden');
+  renderCrumbs();
+}
+
+function renderDrawerSidebar() {
+  if (!state.openDrawer) return;
+  const { shelf, rack, letter } = state.openDrawer;
+  $('drawerCard').classList.remove('hidden');
+  $('drawerCardTitle').textContent = `Rack ${shelf}-${rack} · Drawer ${letter}`;
+
+  const tabs = $('drawerTabs');
+  tabs.replaceChildren();
+  for (const L of RACK_LETTERS) {
+    tabs.append(h('button', {
+      class: `drawer-tab ${L === letter ? 'active' : ''}`,
+      text: L,
+      title: `Slide out drawer ${shelf}-${rack}-${L}`,
+      onclick: () => openDrawer3D(shelf, rack, L),
+    }));
+  }
+
+  const list = $('drawerSlotsList');
+  list.replaceChildren();
+  let used = 0;
+  for (let d = 1; d <= 5; d++) {
+    const code = `${shelf}-${rack}-${letter}${d}`;
+    const b = state.boxesByCode.get(code);
+    const posLabel = d === 1 ? '1 (Inwards)' : d === 5 ? '5 (Outwards)' : `Depth ${d}`;
+    if (b) {
+      used++;
+      const [c1] = styleColors(b.style);
+      list.append(h('button', {
+        class: 'd-slot-row',
+        onclick: () => openBox(code),
+      },
+        h('span', { class: 'd-slot-swatch', style: `background:${c1}` }),
+        h('div', { class: 'd-slot-info' },
+          h('div', { class: 'd-slot-code', text: `${code} · ${posLabel}` }),
+          h('div', { class: 'd-slot-title', text: b.title || b.style })
+        ),
+        h('span', { class: 'd-slot-meta', text: `${b.vial_count}/${b.capacity}` })
+      ));
+    } else {
+      list.append(h('button', {
+        class: 'd-slot-row empty',
+        onclick: () => openNewBoxModal(code),
+      },
+        h('span', { class: 'd-slot-swatch', style: 'background:transparent;border-style:dashed' }),
+        h('div', { class: 'd-slot-info' },
+          h('div', { class: 'd-slot-code', text: `+ Add box at ${code}` }),
+          h('div', { class: 'd-slot-title', text: posLabel })
+        )
+      ));
+    }
+  }
+  $('drawerBadge').textContent = `${used}/5 boxes`;
+}
+
+function getHitFromEvent(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const mouse = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  return hits.length ? hits[0] : null;
+}
+
+function bindThreeEvents() {
+  const dom = renderer.domElement;
+
+  dom.addEventListener('pointerdown', e => {
+    camCtrl.dragging = true;
+    camCtrl.moved = 0;
+    camCtrl.lastX = e.clientX;
+    camCtrl.lastY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (camCtrl.dragging) {
+      const dx = e.clientX - camCtrl.lastX;
+      const dy = e.clientY - camCtrl.lastY;
+      camCtrl.moved += Math.abs(dx) + Math.abs(dy);
+      camCtrl.lastX = e.clientX;
+      camCtrl.lastY = e.clientY;
+      camCtrl.targetTheta -= dx * 0.0065;
+      camCtrl.targetPhi = Math.max(0.45, Math.min(2.05, camCtrl.targetPhi - dy * 0.0055));
+      $('tooltip').style.display = 'none';
+      return;
+    }
+
+    if (state.view !== 'freezer') return;
+    const hit = getHitFromEvent(e);
+    const tip = $('tooltip');
+    if (!hit) { tip.style.display = 'none'; dom.style.cursor = 'grab'; return; }
+    const u = hit.object.userData;
+    dom.style.cursor = 'pointer';
+
+    if (u.type === 'outerDoor') {
+      tip.innerHTML = state.doorOpen ? '<b>Stirling Outer Door</b> · Click to close' : '<b>Stirling Ultracold -80°C</b> · Click to open door';
+    } else if (u.type === 'innerDoor') {
+      tip.innerHTML = `<b>Inner Door (${u.label})</b> · Click to ${state.innerOpen[u.idx] ? 'close' : 'open'}`;
+    } else if (u.type === 'drawer') {
+      const cnt = [1, 2, 3, 4, 5].filter(d => state.boxesByCode.has(`${u.key}${d}`)).length;
+      tip.innerHTML = `<b>Rack ${u.shelf}-${u.rack} · Drawer ${u.letter}</b><br>${cnt}/5 box slots occupied · Click to slide out`;
+    } else if (u.type === 'boxSlot') {
+      const b = state.boxesByCode.get(u.code);
+      tip.innerHTML = b
+        ? `<b>Box ${b.code}</b> (${b.size}×${b.size})<br>${b.title || b.style}<br>${b.vial_count}/${b.capacity} vials · Click to open`
+        : `<b>Empty Slot ${u.code}</b><br>Click to create a new box here`;
+    }
+    tip.style.left = `${e.clientX + 14}px`;
+    tip.style.top = `${e.clientY + 14}px`;
+    tip.style.display = 'block';
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!camCtrl.dragging) return;
+    camCtrl.dragging = false;
+    if (camCtrl.moved > 7 || state.view !== 'freezer') return;
+
+    const hit = getHitFromEvent(e);
+    if (!hit) return;
+    const u = hit.object.userData;
+    $('tooltip').style.display = 'none';
+
+    if (u.type === 'outerDoor') {
+      setOuterDoor(!state.doorOpen);
+    } else if (u.type === 'innerDoor') {
+      if (!state.doorOpen) { setOuterDoor(true); return; }
+      state.innerOpen[u.idx] = !state.innerOpen[u.idx];
+      if (!state.innerOpen[u.idx] && state.openDrawer && innerDoorIndexForShelf(state.openDrawer.shelf) === u.idx) {
+        closeActiveDrawer(true);
+      }
+      updateDoorButtons();
+      updateHudHint();
+    } else if (u.type === 'drawer') {
+      if (state.openDrawer && state.openDrawer.key === u.key) {
+        closeActiveDrawer(true);
+      } else {
+        openDrawer3D(u.shelf, u.rack, u.letter);
+      }
+    } else if (u.type === 'boxSlot') {
+      const drawerKey = `${u.shelf}-${u.rack}-${u.letter}`;
+      if (!state.openDrawer || state.openDrawer.key !== drawerKey) {
+        openDrawer3D(u.shelf, u.rack, u.letter);
+        return;
+      }
+      if (state.boxesByCode.has(u.code)) openBox(u.code);
+      else openNewBoxModal(u.code);
+    }
+  });
+
+  dom.addEventListener('wheel', e => {
+    e.preventDefault();
+    camCtrl.targetRadius = Math.max(3.6, Math.min(20.0, camCtrl.targetRadius + e.deltaY * 0.006));
+  }, { passive: false });
+
+  window.addEventListener('resize', resizeThree);
+}
+
+function resizeThree() {
+  if (!renderer || !camera) return;
+  const c = $('threeContainer');
+  const w = c.clientWidth, h = c.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!renderer || state.view !== 'freezer') return;
+
+  // Smooth Outer Door swing (hinged RIGHT -> positive Y rotation opens outward to the right)
+  const outerTarget = state.doorOpen ? 2.25 : 0;
+  outerDoorPivot.rotation.y += (outerTarget - outerDoorPivot.rotation.y) * 0.11;
+
+  // Smooth 3 Inner Doors swing
+  innerDoorPivots.forEach((p, idx) => {
+    const t = (state.doorOpen && state.innerOpen[idx]) ? 2.08 : 0;
+    p.rotation.y += (t - p.rotation.y) * 0.12;
+  });
+
+  // Smooth Sliding Drawers
+  for (const dr of drawerObjects.values()) {
+    dr.group.position.z += (dr.targetZ - dr.group.position.z) * 0.14;
+  }
+
+  // Smooth Orbit Camera
+  camCtrl.theta += (camCtrl.targetTheta - camCtrl.theta) * 0.1;
+  camCtrl.phi += (camCtrl.targetPhi - camCtrl.phi) * 0.1;
+  camCtrl.radius += (camCtrl.targetRadius - camCtrl.radius) * 0.1;
+  camCtrl.target.lerp(camCtrl.desiredTarget, 0.1);
+
+  camera.position.set(
+    camCtrl.target.x + camCtrl.radius * Math.sin(camCtrl.phi) * Math.sin(camCtrl.theta),
+    camCtrl.target.y + camCtrl.radius * Math.cos(camCtrl.phi),
+    camCtrl.target.z + camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta)
+  );
+  camera.lookAt(camCtrl.target);
+  renderer.render(scene, camera);
+}
+
+/* ========================================================================= */
+/*                          DATA LOADING & SYNC                              */
+/* ========================================================================= */
+const loadFreezer = guard(async () => {
+  state.freezerData = await api('/api/freezer');
+  state.boxesByCode.clear();
+
+  let totalBoxes = 0, totalVials = 0;
+  const occupiedRacks = [];
+  for (const r of state.freezerData.racks) {
+    totalBoxes += r.boxes;
+    totalVials += r.vials;
+    if (r.boxes > 0) occupiedRacks.push(r);
+  }
+  $('overviewStats').innerHTML = `Total stored: <b>${totalBoxes}</b> cryoboxes &middot; <b>${totalVials}</b> vials across 25 racks.`;
+
+  // Load box details for all occupied racks so 3D drawers display exact colors & lids
+  const rackResults = await Promise.all(
+    occupiedRacks.map(r => api(`/api/rack/${r.shelf}/${r.rack}`))
+  );
+  for (const rr of rackResults) {
+    for (const b of rr.boxes) state.boxesByCode.set(b.code, b);
+  }
+  syncBoxesTo3D();
+  if (state.openDrawer) renderDrawerSidebar();
+});
+
+/* ---------------- New Box Modal ---------------- */
 function openNewBoxModal(code) {
   state.pendingNewCode = code;
   $('newBoxHeading').textContent = `Create Cryobox at ${code}`;
   $('nbTitle').value = '';
-  $('nbStyle').value = 'Plastic Box';
+  $('nbStyle').value = 'Purple box';
   $('nbSize').value = '9';
   $('newBoxModal').classList.add('open');
   $('nbTitle').focus();
@@ -841,23 +1467,36 @@ $('confirmNewBox').onclick = guard(async () => {
   await api('/api/box', 'POST', {
     code,
     title: $('nbTitle').value,
-    style: $('nbStyle').value || 'Plastic Box',
+    style: $('nbStyle').value || 'Purple box',
     size: Number($('nbSize').value),
   });
   $('newBoxModal').classList.remove('open');
   toast(`Created box ${code}`);
+  await loadFreezer();
   await openBox(code);
 });
 
-/* ---------------- Box View ---------------- */
+/* ========================================================================= */
+/*                    CRYOBOX WELL EDITOR (PRESERVED)                        */
+/* ========================================================================= */
 const openBox = guard(async (code, preselectWell = null) => {
   const box = await api(`/api/box/${code}`);
-  const [s, r] = code.split('-');
-  if (!state.rack || state.rack.shelf !== +s || state.rack.rack !== +r) {
-    state.rack = { shelf: +s, rack: +r };
-    state.rackData = await api(`/api/rack/${s}/${r}`);
+  const [s, r, slot] = code.split('-');
+  const letter = slot[0];
+
+  // Keep 3D state synced behind the scenes so returning shows this exact drawer open
+  state.doorOpen = true;
+  state.innerOpen[innerDoorIndexForShelf(+s)] = true;
+  for (const dr of drawerObjects.values()) dr.targetZ = dr.baseZ;
+  const drKey = `${s}-${r}-${letter}`;
+  const dr = drawerObjects.get(drKey);
+  if (dr) {
+    dr.targetZ = 3.45;
+    state.openDrawer = { shelf: +s, rack: +r, letter, key: drKey };
+    focusCameraPreset('drawer', dr);
   }
-  setDoor(true);
+  updateDoorButtons();
+
   state.box = box;
   state.sel.clear();
   state.anchor = null;
@@ -871,7 +1510,7 @@ const openBox = guard(async (code, preselectWell = null) => {
   const cb = $('cryobox');
   cb.classList.add('closed');
   void cb.offsetWidth;
-  setTimeout(() => cb.classList.remove('closed'), 260);
+  setTimeout(() => cb.classList.remove('closed'), 240);
   updateEditor();
 });
 
@@ -888,7 +1527,7 @@ function renderBox() {
   base.replaceChildren();
   wellEls.clear();
 
-  const grid = h('div', { class: 'wells-grid', style: `grid-template-columns: 22px repeat(${n}, var(--cell));` });
+  const grid = h('div', { class: 'wells-grid', style: `grid-template-columns: 24px repeat(${n}, var(--cell));` });
   grid.append(h('div'));
   for (let c = 1; c <= n; c++) {
     grid.append(h('div', { class: 'lbl', text: c, title: `Select column ${c}`, onclick: e => selectLine('col', c, e) }));
@@ -969,31 +1608,20 @@ function renderLegend() {
   }
 }
 
-/* ---------------- Well Selection & Tooltip ---------------- */
-function wellCoords(w) {
-  return [ROWS.indexOf(w[0]), parseInt(w.slice(1), 10)];
-}
-
+function wellCoords(w) { return [ROWS.indexOf(w[0]), parseInt(w.slice(1), 10)]; }
 function selectRange(a, b) {
-  const [r1, c1] = wellCoords(a);
-  const [r2, c2] = wellCoords(b);
-  const rMin = Math.min(r1, r2), rMax = Math.max(r1, r2);
-  const cMin = Math.min(c1, c2), cMax = Math.max(c1, c2);
+  const [r1, c1] = wellCoords(a), [r2, c2] = wellCoords(b);
   const out = [];
-  for (let r = rMin; r <= rMax; r++) {
-    for (let c = cMin; c <= cMax; c++) out.push(`${ROWS[r]}${c}`);
+  for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+    for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(`${ROWS[r]}${c}`);
   }
   return out;
 }
-
 function selectLine(kind, idx, e) {
   const n = state.box.size;
   if (!e.ctrlKey && !e.metaKey) state.sel.clear();
-  if (kind === 'row') {
-    for (let c = 1; c <= n; c++) state.sel.add(`${ROWS[idx]}${c}`);
-  } else {
-    for (let r = 0; r < n; r++) state.sel.add(`${ROWS[r]}${idx}`);
-  }
+  if (kind === 'row') for (let c = 1; c <= n; c++) state.sel.add(`${ROWS[idx]}${c}`);
+  else for (let r = 0; r < n; r++) state.sel.add(`${ROWS[r]}${idx}`);
   paintWells();
   updateEditor();
 }
@@ -1006,8 +1634,7 @@ $('boxBase').addEventListener('mousedown', e => {
     if (!e.ctrlKey && !e.metaKey) state.sel.clear();
     for (const w of selectRange(state.anchor, well)) state.sel.add(w);
   } else if (e.ctrlKey || e.metaKey) {
-    if (state.sel.has(well)) state.sel.delete(well);
-    else state.sel.add(well);
+    if (state.sel.has(well)) state.sel.delete(well); else state.sel.add(well);
     state.anchor = well;
   } else {
     state.sel.clear();
@@ -1052,16 +1679,12 @@ function updateEditor() {
   if (wells.length === 0) {
     $('vialHeading').textContent = 'Vial Inspector';
     $('selSummary').textContent = 'Click a well to inspect or edit. Drag, Shift-click, Ctrl-click, or click a row/column label to select multiple wells.';
-    $('vName').value = '';
-    $('vDate').value = '';
-    $('vMedia').value = '';
-    $('vPerson').value = '';
+    $('vName').value = ''; $('vDate').value = ''; $('vMedia').value = ''; $('vPerson').value = '';
     $('saveVial').textContent = 'Save vial';
     return;
   }
   if (wells.length === 1) {
-    const w = wells[0];
-    const v = state.box.vials[w];
+    const w = wells[0], v = state.box.vials[w];
     $('vialHeading').textContent = `Well ${w}`;
     $('selSummary').textContent = v ? 'Editing existing sample in this well.' : 'Empty well — fill details below to add a vial.';
     $('vName').value = v ? v.name : '';
@@ -1076,17 +1699,16 @@ function updateEditor() {
   }
 }
 
-/* ---------------- Box & Vial Save/Delete Actions ---------------- */
 $('todayBtn').onclick = () => { $('vDate').value = today(); };
 
 $('saveBox').onclick = guard(async () => {
   if (!state.box) return;
-  const updated = await api(`/api/box/${state.box.code}`, 'PUT', {
+  state.box = await api(`/api/box/${state.box.code}`, 'PUT', {
     title: $('boxTitle').value,
     style: $('boxStyle').value,
   });
-  state.box = updated;
   renderBox();
+  await loadFreezer();
   toast('Box updated');
 });
 
@@ -1097,7 +1719,9 @@ $('deleteBox').onclick = guard(async () => {
   await api(`/api/box/${code}`, 'DELETE');
   toast(`Deleted box ${code}`);
   state.box = null;
-  await openRack(state.rack.shelf, state.rack.rack);
+  await loadFreezer();
+  showView('freezer');
+  if (state.openDrawer) renderDrawerSidebar();
 });
 
 $('saveVial').onclick = guard(async () => {
@@ -1120,6 +1744,7 @@ $('saveVial').onclick = guard(async () => {
   refreshNames();
   renderBox();
   updateEditor();
+  await loadFreezer();
 });
 
 $('clearVial').onclick = guard(async () => {
@@ -1135,9 +1760,10 @@ $('clearVial').onclick = guard(async () => {
   state.box = await api(`/api/box/${state.box.code}`);
   renderBox();
   updateEditor();
+  await loadFreezer();
 });
 
-/* ---------------- Global Search ---------------- */
+/* ---------------- Global Live Search ---------------- */
 let searchDebounce;
 $('search').addEventListener('input', e => {
   const q = e.target.value;
@@ -1158,14 +1784,26 @@ async function runSearch(q) {
   state.search.vials = data.vials;
   state.search.boxes = new Set(data.boxes);
   state.search.racks = new Set(data.racks);
+  state.search.drawers = new Set(data.boxes.map(c => {
+    const [s, r, sl] = c.split('-');
+    return `${s}-${r}-${sl[0]}`;
+  }));
   state.search.wells = new Map();
   for (const v of data.vials) {
     if (!state.search.wells.has(v.box)) state.search.wells.set(v.box, new Set());
     state.search.wells.get(v.box).add(v.well);
   }
 
-  if (state.view === 'freezer' && state.freezerData) renderFreezer();
-  if (state.view === 'rack' && state.rackData) renderRack();
+  // In 3D, auto-open matching doors so highlighted drawers shine right away
+  if (data.query && data.boxes.length > 0 && state.view === 'freezer') {
+    if (!state.doorOpen) setOuterDoor(true);
+    for (const c of data.boxes) {
+      const shelf = +c.split('-')[0];
+      state.innerOpen[innerDoorIndexForShelf(shelf)] = true;
+    }
+    updateDoorButtons();
+  }
+  syncBoxesTo3D();
   if (state.view === 'box' && state.box) paintWells();
 
   const resEl = $('results');
@@ -1196,13 +1834,26 @@ async function runSearch(q) {
 document.addEventListener('click', e => {
   if (!e.target.closest('#searchWrap')) $('results').classList.remove('open');
 });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if ($('newBoxModal').classList.contains('open')) $('newBoxModal').classList.remove('open');
+    else if (state.view === 'box') showView('freezer');
+    else if (state.openDrawer) closeActiveDrawer(true);
+  }
+});
 
-/* ---------------- Init Events ---------------- */
-$('door').onclick = () => setDoor(true);
-$('doorToggleBtn').onclick = () => setDoor(!state.doorOpen);
-$('brandHome').onclick = () => loadFreezer();
+/* ---------------- Button Bindings & Init ---------------- */
+$('doorToggleBtn').onclick = () => setOuterDoor(!state.doorOpen);
+$('btnOuterDoor').onclick = () => setOuterDoor(!state.doorOpen);
+$('btnInnerDoors').onclick = toggleAllInnerDoors;
+$('btnCloseDrawer').onclick = () => closeActiveDrawer(true);
+$('btnResetCam').onclick = () => focusCameraPreset(state.openDrawer ? 'drawer' : (state.doorOpen ? 'open' : 'closed'), state.openDrawer ? drawerObjects.get(state.openDrawer.key) : null);
+$('brandHome').onclick = () => { showView('freezer'); closeActiveDrawer(true); };
 
+initThree();
 loadFreezer();
+updateDoorButtons();
+renderCrumbs();
 </script>
 </body>
 </html>
