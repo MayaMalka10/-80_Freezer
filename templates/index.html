@@ -328,6 +328,7 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
   <div class="door-controls">
     <div class="door-timer hidden" id="doorTimer">Door open 00:00</div>
     <button class="hdr-btn" id="doorToggleBtn">Open Door</button>
+    <button class="hdr-btn" id="importExcelBtn">Import Excel</button>
   </div>
   <div class="search-wrap" id="searchWrap">
     <input id="search" type="text" autocomplete="off"
@@ -449,6 +450,25 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
   </div>
 </div>
 
+<!-- Import Excel Modal -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal" style="width:460px;max-width:94vw;max-height:86vh;overflow-y:auto;">
+    <h3>Import Freezer Excel (.xlsx)</h3>
+    <label for="importFile">Select .xlsx workbook</label>
+    <input type="file" id="importFile" accept=".xlsx" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);">
+    <label for="importMode">When a box coordinate already exists</label>
+    <select id="importMode">
+      <option value="replace" selected>Update matching boxes (recommended)</option>
+      <option value="skip">Keep existing boxes (add only new ones)</option>
+      <option value="wipe">Clear all boxes first &amp; import fresh</option>
+    </select>
+    <div id="importReport" class="sel-summary" style="margin-top:12px;display:none;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;"></div>
+    <div class="row-btns">
+      <button type="button" class="btn primary" id="confirmImportBtn">Import Workbook</button>
+      <button type="button" class="btn" id="closeImportBtn">Close</button>
+    </div>
+  </div>
+</div>
 <datalist id="styleList">
   <option value="Purple box">
   <option value="Blue box">
@@ -1849,6 +1869,69 @@ $('btnInnerDoors').onclick = toggleAllInnerDoors;
 $('btnCloseDrawer').onclick = () => closeActiveDrawer(true);
 $('btnResetCam').onclick = () => focusCameraPreset(state.openDrawer ? 'drawer' : (state.doorOpen ? 'open' : 'closed'), state.openDrawer ? drawerObjects.get(state.openDrawer.key) : null);
 $('brandHome').onclick = () => { showView('freezer'); closeActiveDrawer(true); };
+/* ---------------- Excel Import Modal ---------------- */
+$('importExcelBtn').onclick = () => {
+  $('importFile').value = '';
+  $('importReport').style.display = 'none';
+  $('importReport').replaceChildren();
+  $('confirmImportBtn').disabled = false;
+  $('confirmImportBtn').textContent = 'Import Workbook';
+  $('importModal').classList.add('open');
+};
+
+$('closeImportBtn').onclick = () => $('importModal').classList.remove('open');
+
+$('confirmImportBtn').onclick = guard(async () => {
+  const fileInput = $('importFile');
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) throw new Error('Choose an .xlsx file first');
+
+  const btn = $('confirmImportBtn');
+  btn.disabled = true;
+  btn.textContent = 'Importing...';
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('mode', $('importMode').value);
+
+  try {
+    const res = await fetch('/api/import', { method: 'POST', body: formData });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(data.error || `Import failed (${res.status})`);
+
+    const rep = $('importReport');
+    rep.style.display = 'block';
+    rep.replaceChildren(
+      h('div', { style: 'font-weight:700;color:var(--stirling-dark);margin-bottom:6px;',
+                  text: `Done! ${data.boxes_imported} added · ${data.boxes_updated} updated · ${data.vials_imported} vials loaded` }),
+      data.boxes_skipped_existing > 0
+        ? h('div', { text: `Kept existing (skipped): ${data.boxes_skipped_existing} boxes` }) : null,
+      data.skipped_sheets.length > 0
+        ? h('div', { style: 'margin-top:8px;' },
+            h('b', { text: `Skipped sheets (${data.skipped_sheets.length}):` }),
+            h('ul', { style: 'margin:4px 0 0;padding-left:18px;' },
+              ...data.skipped_sheets.map(s => h('li', { text: `${s.sheet} — ${s.reason}` }))
+            )) : null,
+      data.warnings.length > 0
+        ? h('div', { style: 'margin-top:8px;' },
+            h('b', { text: `Notes (${data.warnings.length}):` }),
+            h('ul', { style: 'margin:4px 0 0;padding-left:18px;' },
+              ...data.warnings.map(w => h('li', { text: w }))
+            )) : null
+    );
+
+    await loadFreezer();
+    if (state.box && state.view === 'box') {
+      try { state.box = await api(`/api/box/${state.box.code}`); renderBox(); }
+      catch (e) { state.box = null; showView('freezer'); }
+    }
+    toast(`Imported ${data.vials_imported} vials`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Import Workbook';
+  }
+});
 
 initThree();
 loadFreezer();

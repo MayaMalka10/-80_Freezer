@@ -1,4 +1,13 @@
 """Flask server + JSON API for the Sterling -80 freezer inventory visualizer."""
+import io
+import os
+import threading
+import webbrowser
+
+from flask import Flask, jsonify, render_template, request
+
+import database as db
+import excel_importer
 import os
 import threading
 import webbrowser
@@ -13,6 +22,7 @@ DEFAULT_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "freezer.d
 def create_app(db_path=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or DEFAULT_DB
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB upload limit
     db.init_db(app.config["DB_PATH"])
 
     def conn():
@@ -129,7 +139,25 @@ def create_app(db_path=None):
             return jsonify(db.search(c, request.args.get("q", "")))
         finally:
             c.close()
-
+    # ---- excel import ---------------------------------------------------- #
+    @app.post("/api/import")
+    def api_import():
+        upload = request.files.get("file")
+        if not upload or not upload.filename:
+            return jsonify({"error": "Please select an .xlsx file"}), 400
+        if not upload.filename.lower().endswith(".xlsx"):
+            return jsonify({"error": "Only .xlsx Excel files are supported"}), 400
+        mode = (request.form.get("mode") or "replace").strip().lower()
+        if mode not in ("replace", "skip", "wipe"):
+            return jsonify({"error": "Invalid import mode"}), 400
+        c = conn()
+        try:
+            report = excel_importer.import_excel(c, io.BytesIO(upload.read()), mode=mode)
+            return jsonify(report)
+        except ValueError as err:
+            return jsonify({"error": str(err)}), 400
+        finally:
+            c.close()
     return app
 
 
