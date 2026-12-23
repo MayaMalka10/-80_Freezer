@@ -59,7 +59,15 @@ sterling-80-freezer/
    python app.py
    ```
    Open `http://127.0.0.1:5000` in your browser (or it will open automatically).
-4. Run automated tests:
+4. **Sign in (Authentication & Roles):**
+   When running locally for the first time, a default admin account is created automatically:
+   - **Username:** `admin`
+   - **Password:** `admin123`
+
+   *(In production on PythonAnywhere, override these with the `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SECRET_KEY` environment variables.)*
+
+   New lab members can also register via **Create an account** on the login screen. Self-registered accounts start as **`viewer`** (read-only) until an **`admin`** promotes them to **`editor`** or resets their password from the **Users** panel.
+5. Run automated tests:
    ```bash
    python -m pytest
    ```

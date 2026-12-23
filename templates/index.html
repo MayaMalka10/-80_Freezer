@@ -329,6 +329,11 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
     <div class="door-timer hidden" id="doorTimer">Door open 00:00</div>
     <button class="hdr-btn" id="doorToggleBtn">Open Door</button>
     <button class="hdr-btn" id="importExcelBtn">Import Excel</button>
+    <span id="userBadge" class="hdr-btn" style="cursor:default;opacity:.9;pointer-events:none;"></span>
+    <button class="hdr-btn" id="usersAdminBtn" style="display:none;">Users</button>
+    <form method="post" action="/logout" style="display:inline;margin:0;">
+      <button class="hdr-btn" type="submit">Logout</button>
+    </form>
   </div>
   <div class="search-wrap" id="searchWrap">
     <input id="search" type="text" autocomplete="off"
@@ -374,10 +379,10 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
         <div class="sel-summary" id="overviewStats">Loading freezer inventory...</div>
         <div class="sel-summary">
           <b>How to navigate:</b><br>
-          1. Click the green-handled outer door to swing it open.<br>
-          2. Click any of the <b>5 inner insulated doors</b> (Shelves 1–5) to reveal each shelf.<br>
-          3. Click any <b>drawer (A–E)</b> inside racks 1–5 to slide it straight out.<br>
-          4. Click a colored cryobox (or an empty slot) to inspect, edit, or create a box.
+1. Click the green-handled outer door to swing it open.<br>
+2. Click any of the <b>5 inner insulated doors</b> (Shelves 1–5) to reveal each shelf.<br>
+3. Click any <b>drawer (A–E)</b> inside racks 1–5 to slide it straight out.<br>
+4. Click a colored cryobox (or an empty slot) to inspect, edit, or create a box.
         </div>
       </div>
 
@@ -469,6 +474,21 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
     </div>
   </div>
 </div>
+
+<!-- Admin Users Modal -->
+<div class="modal-backdrop" id="usersModal">
+  <div class="modal" style="width:520px;max-width:94vw;max-height:86vh;overflow-y:auto;">
+    <h3>Lab Users &amp; Permissions</h3>
+    <p style="font-size:12.5px;opacity:.78;margin:4px 0 12px;">
+      Passwords are stored encrypted (hashed) and are never visible. New accounts start as <b>viewer</b>.
+    </p>
+    <div id="usersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div class="row-btns" style="margin-top:14px;">
+      <button type="button" class="btn" id="closeUsersBtn">Close</button>
+    </div>
+  </div>
+</div>
+
 <datalist id="styleList">
   <option value="Purple box">
   <option value="Blue box">
@@ -1857,6 +1877,8 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('newBoxModal').classList.contains('open')) $('newBoxModal').classList.remove('open');
+    else if ($('importModal').classList.contains('open')) $('importModal').classList.remove('open');
+    else if ($('usersModal').classList.contains('open')) $('usersModal').classList.remove('open');
     else if (state.view === 'box') showView('freezer');
     else if (state.openDrawer) closeActiveDrawer(true);
   }
@@ -1869,6 +1891,7 @@ $('btnInnerDoors').onclick = toggleAllInnerDoors;
 $('btnCloseDrawer').onclick = () => closeActiveDrawer(true);
 $('btnResetCam').onclick = () => focusCameraPreset(state.openDrawer ? 'drawer' : (state.doorOpen ? 'open' : 'closed'), state.openDrawer ? drawerObjects.get(state.openDrawer.key) : null);
 $('brandHome').onclick = () => { showView('freezer'); closeActiveDrawer(true); };
+
 /* ---------------- Excel Import Modal ---------------- */
 $('importExcelBtn').onclick = () => {
   $('importFile').value = '';
@@ -1933,6 +1956,90 @@ $('confirmImportBtn').onclick = guard(async () => {
   }
 });
 
+/* ---------------- Auth & Admin Users ---------------- */
+let currentUser = null;
+
+async function initAuthUI() {
+  try {
+    currentUser = await api('/api/me');
+  } catch (e) {
+    window.location.href = '/login';
+    return;
+  }
+  const isViewer = currentUser.role === 'viewer';
+  const isAdmin = currentUser.role === 'admin';
+
+  $('userBadge').textContent = `${currentUser.username} (${currentUser.role})`;
+  $('usersAdminBtn').style.display = isAdmin ? '' : 'none';
+
+  // Hide edit-only header controls for read-only viewers
+  if (isViewer) {
+    $('importExcelBtn').style.display = 'none';
+  }
+}
+
+async function loadUsersList() {
+  const users = await api('/api/users');
+  const box = $('usersList');
+  box.replaceChildren(...users.map(u => {
+    const roleSel = h('select', {
+      style: 'padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:inherit;'
+    },
+      h('option', { value: 'viewer', text: 'viewer', ...(u.role === 'viewer' ? { selected: 'selected' } : {}) }),
+      h('option', { value: 'editor', text: 'editor', ...(u.role === 'editor' ? { selected: 'selected' } : {}) }),
+      h('option', { value: 'admin', text: 'admin', ...(u.role === 'admin' ? { selected: 'selected' } : {}) })
+    );
+    roleSel.onchange = guard(async () => {
+      await api(`/api/users/${u.id}/role`, 'PUT', { role: roleSel.value });
+      toast(`Updated ${u.username} to ${roleSel.value}`);
+      await loadUsersList();
+    });
+
+    const resetBtn = h('button', {
+      type: 'button',
+      class: 'btn',
+      style: 'padding:5px 9px;font-size:12px;',
+      text: 'Reset PW'
+    });
+    resetBtn.onclick = guard(async () => {
+      const pw = prompt(`Enter a new temporary password for ${u.username} (min 6 chars):`);
+      if (!pw) return;
+      await api(`/api/users/${u.id}/password`, 'PUT', { password: pw });
+      toast(`Password reset for ${u.username}`);
+    });
+
+    const delBtn = h('button', {
+      type: 'button',
+      class: 'btn',
+      style: 'padding:5px 9px;font-size:12px;',
+      text: 'Delete'
+    });
+    if (u.id === currentUser.id) delBtn.disabled = true;
+    delBtn.onclick = guard(async () => {
+      if (!confirm(`Delete user "${u.username}"?`)) return;
+      await api(`/api/users/${u.id}`, 'DELETE');
+      toast(`Deleted ${u.username}`);
+      await loadUsersList();
+    });
+
+    return h('div', {
+      style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);'
+    },
+      h('span', { style: 'font-weight:600;flex:1;min-width:120px;', text: u.username }),
+      roleSel,
+      resetBtn,
+      delBtn
+    );
+  }));
+}
+
+$('usersAdminBtn').onclick = guard(async () => {
+  await loadUsersList();
+  $('usersModal').classList.add('open');
+});
+$('closeUsersBtn').onclick = () => $('usersModal').classList.remove('open');
+
+initAuthUI();
 initThree();
 loadFreezer();
 updateDoorButtons();

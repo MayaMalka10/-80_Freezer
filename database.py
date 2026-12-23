@@ -1,4 +1,5 @@
 """SQLite schema, seed data and CRUD/search helpers for the Sterling -80 freezer."""
+from werkzeug.security import check_password_hash, generate_password_hash
 import re
 import sqlite3
 from datetime import datetime
@@ -32,6 +33,13 @@ CREATE TABLE IF NOT EXISTS vials (
     PRIMARY KEY (box_id, well)
 );
 CREATE INDEX IF NOT EXISTS idx_vials_name ON vials(name);
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT    NOT NULL,
+    role          TEXT    NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')) DEFAULT 'viewer',
+    created_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """
 
 
@@ -381,3 +389,110 @@ def seed_demo_data(conn):
              "RNase-free water", "Keren" if i % 2 else "Orly"),
         ])
     conn.commit()
+# --------------------------------------------------------------------------- #
+# Users & Auth (Authentication / Authorization)
+# --------------------------------------------------------------------------- #
+VALID_ROLES = ("admin", "editor", "viewer")
+
+
+def _clean_username(username):
+    u = (username or "").strip()
+    if len(u) < 3:
+        raise ValidationError("Username must be at least 3 characters")
+    if not re.match(r"^[A-Za-z0-9._-]+$", u):
+        raise ValidationError("Username may contain only letters, numbers, '.', '_' or '-'")
+    return u
+
+
+def _clean_password(password):
+    p = password or ""
+    if len(p) < 6:
+        raise ValidationError("Password must be at least 6 characters")
+    return p
+
+
+def _user_dict(row):
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "role": row["role"],
+        "created_at": row["created_at"],
+    }
+
+
+def ensure_default_admin(conn, username="admin", password="admin123"):
+    """Create an initial admin account only if the users table is empty."""
+    count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    if count == 0:
+        conn.execute(
+            "INSERT INTO users (username, password_hash, role) VALUES (?,?,?)",
+            (username, generate_password_hash(password), "admin"),
+        )
+        conn.commit()
+
+
+def create_user(conn, username, password, role="viewer"):
+    u = _clean_username(username)
+    p = _clean_password(password)
+    if role not in VALID_ROLES:
+        raise ValidationError(f"Role must be one of: {', '.join(VALID_ROLES)}")
+    exists = conn.execute("SELECT 1 FROM users WHERE username=?", (u,)).fetchone()
+    if exists:
+        raise ValidationError(f"Username '{u}' is already taken")
+    cur = conn.execute(
+        "INSERT INTO users (username, password_hash, role) VALUES (?,?,?)",
+        (u, generate_password_hash(p), role),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM users WHERE id=?", (cur.lastrowid,)).fetchone()
+    return _user_dict(row)
+
+
+def authenticate_user(conn, username, password):
+    u = (username or "").strip()
+    if not u or not password:
+        return None
+    row = conn.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
+    if row and check_password_hash(row["password_hash"], password):
+        return _user_dict(row)
+    return None
+
+
+def get_user_by_id(conn, user_id):
+    if not user_id:
+        return None
+    row = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+    return _user_dict(row) if row else None
+
+
+def list_users(conn):
+    rows = conn.execute(
+        "SELECT id, username, role, created_at FROM users ORDER BY created_at ASC"
+    ).fetchall()
+    return [_user_dict(r) for r in rows]
+
+
+def update_user_role(conn, user_id, role):
+    if role not in VALID_ROLES:
+        raise ValidationError(f"Role must be one of: {', '.join(VALID_ROLES)}")
+    cur = conn.execute("UPDATE users SET role=? WHERE id=?", (role, user_id))
+    conn.commit()
+    if cur.rowcount == 0:
+        return None
+    return get_user_by_id(conn, user_id)
+
+
+def reset_user_password(conn, user_id, new_password):
+    p = _clean_password(new_password)
+    cur = conn.execute(
+        "UPDATE users SET password_hash=? WHERE id=?",
+        (generate_password_hash(p), user_id),
+    )
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def delete_user(conn, user_id):
+    cur = conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+    conn.commit()
+    return cur.rowcount > 0

@@ -1,20 +1,14 @@
 """Flask server + JSON API for the Sterling -80 freezer inventory visualizer."""
+from functools import wraps
 import io
 import os
 import threading
 import webbrowser
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 import database as db
 import excel_importer
-import os
-import threading
-import webbrowser
-
-from flask import Flask, jsonify, render_template, request
-
-import database as db
 
 DEFAULT_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "freezer.db")
 
@@ -23,7 +17,21 @@ def create_app(db_path=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or DEFAULT_DB
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB upload limit
+    app.secret_key = os.environ.get("SECRET_KEY", "dev-local-secret-change-in-prod")
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
     db.init_db(app.config["DB_PATH"])
+
+    c_init = db.get_conn(app.config["DB_PATH"])
+    try:
+        db.ensure_default_admin(
+            c_init,
+            username=os.environ.get("ADMIN_USERNAME", "admin"),
+            password=os.environ.get("ADMIN_PASSWORD", "admin123"),
+        )
+    finally:
+        c_init.close()
 
     def conn():
         return db.get_conn(app.config["DB_PATH"])
@@ -31,13 +39,89 @@ def create_app(db_path=None):
     def not_found(msg="Not found"):
         return jsonify({"error": msg}), 404
 
+    def current_user():
+        uid = session.get("user_id")
+        if not uid:
+            return None
+        c = conn()
+        try:
+            return db.get_user_by_id(c, uid)
+        finally:
+            c.close()
+
+    def require_role(*allowed_roles):
+        def decorator(fn):
+            @wraps(fn)
+            def wrapper(*args, **kwargs):
+                user = current_user()
+                if not user:
+                    return jsonify({"error": "Authentication required"}), 401
+                if user["role"] not in allowed_roles:
+                    return jsonify({"error": "Permission denied"}), 403
+                return fn(*args, **kwargs)
+            return wrapper
+        return decorator
+
+    @app.before_request
+    def check_auth():
+        public_endpoints = {"login", "register", "static"}
+        if request.endpoint in public_endpoints or request.endpoint is None:
+            return None
+        if not current_user():
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Authentication required"}), 401
+            return redirect(url_for("login"))
+
     @app.errorhandler(db.ValidationError)
     def handle_validation(err):
         return jsonify({"error": str(err)}), 400
 
+    # ---- pages & auth ---------------------------------------------------- #
     @app.route("/")
     def index():
         return render_template("index.html")
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            username = (request.form.get("username") or "").strip()
+            password = request.form.get("password") or ""
+            c = conn()
+            try:
+                user = db.authenticate_user(c, username, password)
+            finally:
+                c.close()
+            if user:
+                session["user_id"] = user["id"]
+                return redirect(url_for("index"))
+            return render_template("login.html", mode="login", error="Invalid username or password")
+        return render_template("login.html", mode="login")
+
+    @app.route("/register", methods=["GET", "POST"])
+    def register():
+        if request.method == "POST":
+            username = (request.form.get("username") or "").strip()
+            password = request.form.get("password") or ""
+            c = conn()
+            try:
+                # New self-registered users always start as read-only 'viewer'
+                user = db.create_user(c, username, password, role="viewer")
+                session["user_id"] = user["id"]
+                return redirect(url_for("index"))
+            except db.ValidationError as err:
+                return render_template("login.html", mode="register", error=str(err))
+            finally:
+                c.close()
+        return render_template("login.html", mode="register")
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.get("/api/me")
+    def api_me():
+        return jsonify(current_user())
 
     # ---- overview / rack / box ------------------------------------------- #
     @app.get("/api/freezer")
@@ -66,18 +150,24 @@ def create_app(db_path=None):
             c.close()
 
     @app.post("/api/box")
+    @require_role("editor", "admin")
     def api_box_create():
         data = request.get_json(silent=True) or {}
         c = conn()
         try:
-            box = db.create_box(c, data.get("code", ""), data.get("title", ""),
-                                data.get("style", "Plastic Box"),
-                                data.get("size", 9))
+            box = db.create_box(
+                c,
+                data.get("code", ""),
+                data.get("title", ""),
+                data.get("style", "Plastic Box"),
+                data.get("size", 9),
+            )
             return jsonify(box), 201
         finally:
             c.close()
 
     @app.put("/api/box/<code>")
+    @require_role("editor", "admin")
     def api_box_update(code):
         data = request.get_json(silent=True) or {}
         c = conn()
@@ -88,6 +178,7 @@ def create_app(db_path=None):
             c.close()
 
     @app.delete("/api/box/<code>")
+    @require_role("editor", "admin")
     def api_box_delete(code):
         c = conn()
         try:
@@ -98,6 +189,7 @@ def create_app(db_path=None):
 
     # ---- vials ----------------------------------------------------------- #
     @app.put("/api/box/<code>/vial/<well>")
+    @require_role("editor", "admin")
     def api_vial_put(code, well):
         data = request.get_json(silent=True) or {}
         c = conn()
@@ -108,6 +200,7 @@ def create_app(db_path=None):
             c.close()
 
     @app.delete("/api/box/<code>/vial/<well>")
+    @require_role("editor", "admin")
     def api_vial_delete(code, well):
         c = conn()
         try:
@@ -119,6 +212,7 @@ def create_app(db_path=None):
             c.close()
 
     @app.post("/api/box/<code>/batch")
+    @require_role("editor", "admin")
     def api_batch(code):
         data = request.get_json(silent=True) or {}
         c = conn()
@@ -139,8 +233,10 @@ def create_app(db_path=None):
             return jsonify(db.search(c, request.args.get("q", "")))
         finally:
             c.close()
+
     # ---- excel import ---------------------------------------------------- #
     @app.post("/api/import")
+    @require_role("editor", "admin")
     def api_import():
         upload = request.files.get("file")
         if not upload or not upload.filename:
@@ -158,6 +254,55 @@ def create_app(db_path=None):
             return jsonify({"error": str(err)}), 400
         finally:
             c.close()
+
+    # ---- admin user management ------------------------------------------- #
+    @app.get("/api/users")
+    @require_role("admin")
+    def api_users_list():
+        c = conn()
+        try:
+            return jsonify(db.list_users(c))
+        finally:
+            c.close()
+
+    @app.put("/api/users/<int:user_id>/role")
+    @require_role("admin")
+    def api_users_role(user_id):
+        data = request.get_json(silent=True) or {}
+        me = current_user()
+        if me["id"] == user_id and data.get("role") != "admin":
+            return jsonify({"error": "Cannot remove your own admin role"}), 400
+        c = conn()
+        try:
+            updated = db.update_user_role(c, user_id, data.get("role", ""))
+            return jsonify(updated) if updated else not_found("User not found")
+        finally:
+            c.close()
+
+    @app.put("/api/users/<int:user_id>/password")
+    @require_role("admin")
+    def api_users_password(user_id):
+        data = request.get_json(silent=True) or {}
+        c = conn()
+        try:
+            ok = db.reset_user_password(c, user_id, data.get("password", ""))
+            return jsonify({"reset": True}) if ok else not_found("User not found")
+        finally:
+            c.close()
+
+    @app.delete("/api/users/<int:user_id>")
+    @require_role("admin")
+    def api_users_delete(user_id):
+        me = current_user()
+        if me["id"] == user_id:
+            return jsonify({"error": "Cannot delete your own account"}), 400
+        c = conn()
+        try:
+            ok = db.delete_user(c, user_id)
+            return jsonify({"deleted": user_id}) if ok else not_found("User not found")
+        finally:
+            c.close()
+
     return app
 
 
