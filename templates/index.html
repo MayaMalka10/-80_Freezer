@@ -315,6 +315,29 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.err { background: #991b1b; border-color: #f87171; }
+/* ---------- Mobile & Tablet Responsive ---------- */
+@media (max-width: 900px) {
+  body { overflow: auto; height: auto; min-height: 100%; }
+  header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .search-wrap { width: 100%; order: 3; }
+  .door-controls { flex-wrap: wrap; gap: 6px; }
+  main { flex-direction: column; overflow: visible; }
+  .stage { min-height: 56vh; }
+  #threeContainer { min-height: 56vh; }
+  aside#panel {
+    width: 100%; border-left: 0; border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(15,23,42,.06); overflow-y: visible;
+  }
+  :root { --cell: 29px; }
+  #view-box { padding: 12px 10px 24px; }
+  .cryobox { padding: 10px; }
+  .box-base { padding: 6px; }
+  .wells-grid { gap: 3px; }
+  .hud-top { font-size: 11.5px; padding: 5px 12px; }
+  .hud-bottom { bottom: 10px; width: 96%; }
+  .hud-pill { padding: 5px 10px; font-size: 11.5px; }
+  .modal { width: 94vw !important; max-width: 94vw; padding: 16px; }
+}
 </style>
 </head>
 <body>
@@ -329,6 +352,7 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
     <div class="door-timer hidden" id="doorTimer">Door open 00:00</div>
     <button class="hdr-btn" id="doorToggleBtn">Open Door</button>
     <button class="hdr-btn" id="importExcelBtn">Import Excel</button>
+    <a class="hdr-btn" id="exportExcelBtn" href="/api/export" style="text-decoration:none;display:inline-flex;align-items:center;">Export Excel</a>
     <span id="userBadge" class="hdr-btn" style="cursor:default;opacity:.9;pointer-events:none;"></span>
     <button class="hdr-btn" id="usersAdminBtn" style="display:none;">Users</button>
     <form method="post" action="/logout" style="display:inline;margin:0;">
@@ -1972,9 +1996,15 @@ async function initAuthUI() {
   $('userBadge').textContent = `${currentUser.username} (${currentUser.role})`;
   $('usersAdminBtn').style.display = isAdmin ? '' : 'none';
 
-  // Hide edit-only header controls for read-only viewers
+  // Hide/disable edit-only controls for read-only viewers
   if (isViewer) {
     $('importExcelBtn').style.display = 'none';
+    ['saveBox', 'deleteBox', 'saveVial', 'clearVial', 'todayBtn'].forEach(id => {
+      if ($(id)) $(id).style.display = 'none';
+    });
+    ['boxTitle', 'boxStyle', 'vName', 'vDate', 'vMedia', 'vPerson'].forEach(id => {
+      if ($(id)) $(id).disabled = true;
+    });
   }
 }
 
