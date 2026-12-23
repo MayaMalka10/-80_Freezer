@@ -5,7 +5,7 @@ import os
 import threading
 import webbrowser
 
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, send_file, session, url_for
 
 import database as db
 import excel_importer
@@ -254,6 +254,68 @@ def create_app(db_path=None):
             return jsonify({"error": str(err)}), 400
         finally:
             c.close()
+    # ---- excel export ---------------------------------------------------- #
+    @app.get("/api/export")
+    def api_export():
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill
+
+        wb = Workbook()
+        # Summary sheet
+        ws_sum = wb.active
+        ws_sum.title = "Summary"
+        ws_sum.append(["Box Code", "Shelf", "Rack", "Drawer", "Depth", "Title", "Style", "Size", "Vials Count"])
+        header_fill = PatternFill(start_color="E2F0D9", end_color="E2F0D9", fill_type="solid")
+        for cell in ws_sum[1]:
+            cell.font = Font(bold=True)
+            cell.fill = header_fill
+
+        # All vials flat sheet
+        ws_all = wb.create_sheet("All Vials")
+        ws_all.append(["Box Code", "Box Title", "Well", "Sample / Cell Line", "Freeze Date", "Media", "Person"])
+        for cell in ws_all[1]:
+            cell.font = Font(bold=True)
+            cell.fill = header_fill
+
+        c = conn()
+        try:
+            racks = db.freezer_summary(c)
+            for r in racks:
+                if r["boxes"] == 0:
+                    continue
+                rack_data = db.get_rack(c, r["shelf"], r["rack"])
+                for b_meta in rack_data["boxes"]:
+                    box = db.get_box(c, b_meta["code"])
+                    if not box:
+                        continue
+                    ws_sum.append([
+                        box["code"], box["shelf"], box["rack"], box["rack_shelf"],
+                        box["depth"], box["title"], box["style"],
+                        f"{box['size']}x{box['size']}", box["vial_count"],
+                    ])
+                    for well in sorted(box["vials"].keys(), key=lambda w: (w[0], int(w[1:]))):
+                        v = box["vials"][well]
+                        ws_all.append([
+                            box["code"], box["title"], well,
+                            v["name"], v["freeze_date"], v["media"], v["person"],
+                        ])
+        finally:
+            c.close()
+
+        for ws in (ws_sum, ws_all):
+            for col in ws.columns:
+                max_len = max((len(str(cell.value or "")) for cell in col), default=10)
+                ws.column_dimensions[col[0].column_letter].width = min(max_len + 3, 42)
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        return send_file(
+            buf,
+            as_attachment=True,
+            download_name="sterling_80_freezer_inventory.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
 
     # ---- admin user management ------------------------------------------- #
     @app.get("/api/users")
