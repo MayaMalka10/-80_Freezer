@@ -597,25 +597,94 @@ function toast(msg, kind = 'ok') {
 }
 const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message, 'err'); } };
 
+const BOX_COLOR_PALETTE = [
+  ['#e11d48', '#9f1239'], ['#2563eb', '#1e40af'], ['#16a34a', '#166534'],
+  ['#d97706', '#92400e'], ['#7c3aed', '#5b21b6'], ['#0891b2', '#155e75'],
+  ['#db2777', '#9d174d'], ['#65a30d', '#3f6212'], ['#ea580c', '#9a3412'],
+  ['#4f46e5', '#3730a3'], ['#0d9488', '#115e59'], ['#ca8a04', '#854d0e'],
+  ['#9333ea', '#6b21a8'], ['#0284c7', '#075985'], ['#be123c', '#881337'],
+  ['#15803d', '#14532d'], ['#b45309', '#78350f'], ['#6d28d9', '#4c1d95'],
+  ['#0e7490', '#164e63'], ['#a21caf', '#701a75'], ['#4d7c0f', '#365314'],
+  ['#c2410c', '#7c2d12'], ['#1d4ed8', '#1e3a8a'], ['#0f766e', '#134e4a'],
+  ['#a16207', '#713f12']
+];
+
+let currentBoxColorMap = {};
+
+function buildBoxColorMap(vials) {
+  const uniqueNames = [...new Set(
+    Object.values(vials || {})
+      .map(v => (v.name || '').trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b));
+
+  const map = {};
+  uniqueNames.forEach((name, idx) => {
+    if (idx < BOX_COLOR_PALETTE.length) {
+      map[name] = { c: BOX_COLOR_PALETTE[idx][0], d: BOX_COLOR_PALETTE[idx][1] };
+    } else {
+      const hue = Math.round((idx * 137.508) % 360);
+      map[name] = { c: `hsl(${hue} 72% 46%)`, d: `hsl(${hue} 72% 28%)` };
+    }
+  });
+  currentBoxColorMap = map;
+}
+
 function colorFor(name) {
+  const key = (name || '').trim();
+  if (!key) return { c: '#cbd5e1', d: '#94a3b8' };
+  if (currentBoxColorMap[key]) return currentBoxColorMap[key];
+
+  // Fallback for search results outside the currently open box
   let x = 2166136261;
   for (const ch of String(name).toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
   const hue = x % 360, sat = 66 + ((x >>> 9) % 3) * 10, light = 50 + ((x >>> 13) % 3) * 6;
   return { c: `hsl(${hue} ${sat}% ${light}%)`, d: `hsl(${hue} ${sat}% ${light - 20}%)` };
 }
 
-function styleColors(style) {
-  const s = (style || '').toLowerCase();
-  if (s.includes('purple') || s.includes('violet')) return ['#c084fc', '#8b3fd9'];
-  if (s.includes('pink') || s.includes('red')) return ['#f9a8d4', '#db528e'];
-  if (s.includes('blue')) return ['#93c5fd', '#3b82f6'];
-  if (s.includes('green')) return ['#86efac', '#38a169'];
-  if (s.includes('cardboard')) return ['#e6cca0', '#b8945c'];
-  return ['#cbd5e1', '#8899ab'];
-}
+// Distinct high-contrast colors for boxes (no light gray that looks empty)
+const BOX_SLOT_PALETTE = [
+  ['#93c5fd', '#2563eb'], // Blue
+  ['#f9a8d4', '#db2777'], // Pink
+  ['#86efac', '#16a34a'], // Green
+  ['#fcd34d', '#d97706'], // Amber
+  ['#c4b5fd', '#7c3aed'], // Violet
+  ['#67e8f9', '#0891b2'], // Cyan
+  ['#fdba74', '#ea580c'], // Orange
+  ['#5eead4', '#0d9488'], // Teal
+  ['#d8b4fe', '#9333ea'], // Purple
+  ['#bef264', '#65a30d'], // Lime
+  ['#fda4af', '#e11d48'], // Rose
+  ['#64748b', '#334155'], // Deep Slate (replaces light gray)
+  ['#e6cca0', '#b8945c'], // Cardboard / Tan
+];
 
-function applyBoxColors(el, style) {
-  const [a, b] = styleColors(style);
+function boxColorFor(code, style) {
+  if (code) {
+    // Give each slot position (1–5) a distinct color inside the same drawer
+    const slotMatch = String(code).match(/(\d+)-(\d+)-([A-E])(\d+)/i);
+    if (slotMatch) {
+      const shelf = Number(slotMatch[1]);
+      const rack = Number(slotMatch[2]);
+      const letterIdx = 'ABCDE'.indexOf(slotMatch[3].toUpperCase());
+      const depth = Number(slotMatch[4]); // 1..5
+      const idx = (depth - 1 + letterIdx * 2 + rack * 3 + shelf) % BOX_SLOT_PALETTE.length;
+      return BOX_SLOT_PALETTE[idx];
+    }
+    let h = 2166136261;
+    for (const ch of String(code)) {
+      h ^= ch.charCodeAt(0);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return BOX_SLOT_PALETTE[h % BOX_SLOT_PALETTE.length];
+  }
+  return ['#64748b', '#334155'];
+}
+function styleColors(style, code = '') {
+  return boxColorFor(code, style);
+}
+function applyBoxColors(el, style, code = '') {
+  const [a, b] = boxColorFor(code, style);
   el.style.setProperty('--bc1', a);
   el.style.setProperty('--bc2', b);
 }
@@ -883,7 +952,7 @@ function makeBoxLidTexture(code, title, style) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const ctx = cv.getContext('2d');
-  const [c1, c2] = styleColors(style);
+  const [c1, c2] = boxColorFor(code, style);
   const g = ctx.createLinearGradient(0, 0, 256, 256);
   g.addColorStop(0, c1);
   g.addColorStop(1, c2);
@@ -1208,7 +1277,7 @@ function syncBoxesTo3D() {
 
       if (box) {
         occupiedInDrawer++;
-        const [c1] = styleColors(box.style);
+        const [c1] = boxColorFor(box.code, box.style);
         const sideMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(c1),
           transparent: true,
@@ -1316,7 +1385,7 @@ function renderDrawerSidebar() {
     const posLabel = d === 1 ? '1 (Inwards)' : d === 5 ? '5 (Outwards)' : `Depth ${d}`;
     if (b) {
       used++;
-      const [c1] = styleColors(b.style);
+      const [c1] = boxColorFor(b.code, b.style);
       list.append(h('button', {
         class: 'd-slot-row',
         onclick: () => openBox(code),
@@ -1592,8 +1661,9 @@ function refreshNames() {
 
 function renderBox() {
   const b = state.box;
+  buildBoxColorMap(b.vials);
   const n = b.size;
-  applyBoxColors($('cryobox'), b.style);
+  applyBoxColors($('cryobox'), b.style, b.code);
   const base = $('boxBase');
   base.replaceChildren();
   wellEls.clear();
