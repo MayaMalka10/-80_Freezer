@@ -9,6 +9,7 @@ def client(tmp_path):
     app = create_app(str(db_file))
     app.config["TESTING"] = True
     with app.test_client() as client:
+        client.post("/login", data={"username": "admin", "password": "admin123"})
         yield client
 
 
@@ -139,3 +140,68 @@ def test_global_search(client):
     assert "4-1-A1" in data["boxes"]
     assert "4-1" in data["racks"]
     assert any("PEX19" in v["name"] for v in data["vials"])
+import io
+import pytest
+from openpyxl import load_workbook
+from app import create_app
+
+
+@pytest.fixture
+def auth_client(tmp_path):
+    app = create_app(str(tmp_path / "test_freezer.db"))
+    app.config["TESTING"] = True
+    client = app.test_client()
+    return client
+
+
+def _login(client, username, password):
+    return client.post("/login", data={"username": username, "password": password})
+
+
+def test_viewer_cannot_edit_inventory(auth_client):
+    # Register a new user (always starts as 'viewer')
+    res = auth_client.post("/register", data={"username": "viewer1", "password": "password123"})
+    assert res.status_code in (302, 200)
+
+    # Attempt to create/edit/move a box or vial -> must return 403
+    assert auth_client.post("/api/box", json={"code": "1-1-A1", "title": "Nope"}).status_code == 403
+    assert auth_client.put("/api/box/4-1-A1/vial/A1", json={"name": "HeLa"}).status_code == 403
+    assert auth_client.post("/api/box/4-1-A1/move", json={"new_code": "1-1-A1"}).status_code == 403
+
+
+def test_admin_can_move_box(auth_client):
+    _login(auth_client, "admin", "admin123")
+    res = auth_client.post("/api/box/4-1-A1/move", json={"new_code": "1-1-B2"})
+    assert res.status_code == 200
+    assert res.get_json()["code"] == "1-1-B2"
+    # Old coordinate should now be empty (404)
+    assert auth_client.get("/api/box/4-1-A1").status_code == 404
+
+
+def test_export_excel_valid_workbook(auth_client):
+    _login(auth_client, "admin", "admin123")
+    res = auth_client.get("/api/export")
+    assert res.status_code == 200
+    assert res.mimetype == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    wb = load_workbook(io.BytesIO(res.data))
+    assert "Summary" in wb.sheetnames
+    assert "All Vials" in wb.sheetnames
+
+
+def test_import_rejects_invalid_files(auth_client):
+    _login(auth_client, "admin", "admin123")
+    # Wrong extension (.txt)
+    res_txt = auth_client.post(
+        "/api/import",
+        data={"file": (io.BytesIO(b"not an excel"), "bad.txt")},
+        content_type="multipart/form-data",
+    )
+    assert res_txt.status_code == 400
+
+    # Corrupted .xlsx bytes
+    res_corrupt = auth_client.post(
+        "/api/import",
+        data={"file": (io.BytesIO(b"corrupted-binary-data"), "broken.xlsx")},
+        content_type="multipart/form-data",
+    )
+    assert res_corrupt.status_code == 400

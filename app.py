@@ -186,7 +186,19 @@ def create_app(db_path=None):
             return jsonify({"deleted": code}) if ok else not_found(f"Box {code} not found")
         finally:
             c.close()
-
+    @app.post("/api/box/<code>/move")
+    @require_role("editor", "admin")
+    def api_box_move(code):
+        data = request.get_json(silent=True) or {}
+        new_code = (data.get("new_code") or "").strip()
+        if not new_code:
+            return jsonify({"error": "Target coordinate is required (e.g. 4-2-B3)"}), 400
+        c = conn()
+        try:
+            box = db.move_box(c, code, new_code)
+            return jsonify(box) if box else not_found(f"Box {code} not found")
+        finally:
+            c.close()
     # ---- vials ----------------------------------------------------------- #
     @app.put("/api/box/<code>/vial/<well>")
     @require_role("editor", "admin")

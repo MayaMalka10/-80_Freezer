@@ -227,7 +227,23 @@ def delete_box(conn, code):
     conn.execute("DELETE FROM boxes WHERE id=?", (row["id"],))
     conn.commit()
     return True
-
+def move_box(conn, code, new_code):
+    """Move an existing box (and all its vials) to an empty coordinate."""
+    row = _find_box_row(conn, code)
+    if row is None:
+        return None
+    s, r, rs, d = parse_code(new_code)
+    target_code = box_code(s, r, rs, d)
+    if target_code == box_code(row["shelf"], row["rack"], row["rack_shelf"], row["depth"]):
+        return get_box(conn, target_code)
+    if _find_box_row(conn, target_code):
+        raise ValidationError(f"Target slot {target_code} is already occupied")
+    conn.execute(
+        "UPDATE boxes SET shelf=?, rack=?, rack_shelf=?, depth=? WHERE id=?",
+        (s, r, rs, d, row["id"]),
+    )
+    conn.commit()
+    return get_box(conn, target_code)
 
 # --------------------------------------------------------------------------- #
 # Vials

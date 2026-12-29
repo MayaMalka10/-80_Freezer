@@ -427,6 +427,13 @@ input:focus, select:focus { background: #fff; border-color: var(--stirling); }
           <button class="btn primary" id="saveBox">Save box</button>
           <button class="btn danger" id="deleteBox">Delete box</button>
         </div>
+        <div id="moveBoxWrap" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">
+          <label for="moveBoxTarget">Move box to another slot</label>
+          <div class="date-row">
+            <input type="text" id="moveBoxTarget" placeholder="e.g. 4-2-B3">
+            <button type="button" class="btn" id="moveBoxBtn">Move</button>
+          </div>
+        </div>
       </div>
 
       <div class="card hidden" id="vialCard">
@@ -1788,6 +1795,18 @@ $('deleteBox').onclick = guard(async () => {
   if (state.openDrawer) renderDrawerSidebar();
 });
 
+$('moveBoxBtn').onclick = guard(async () => {
+  if (!state.box) return;
+  const oldCode = state.box.code;
+  const newCode = $('moveBoxTarget').value.trim().toUpperCase();
+  if (!newCode) throw new Error('Enter a target coordinate (e.g. 4-2-B3)');
+  const moved = await api(`/api/box/${oldCode}/move`, 'POST', { new_code: newCode });
+  $('moveBoxTarget').value = '';
+  toast(`Moved ${oldCode} → ${moved.code}`);
+  await loadFreezer();
+  await openBox(moved.code);
+});
+
 $('saveVial').onclick = guard(async () => {
   const wells = [...state.sel];
   if (!state.box || wells.length === 0) throw new Error('Select at least one well first');
@@ -1999,7 +2018,7 @@ async function initAuthUI() {
   // Hide/disable edit-only controls for read-only viewers
   if (isViewer) {
     $('importExcelBtn').style.display = 'none';
-    ['saveBox', 'deleteBox', 'saveVial', 'clearVial', 'todayBtn'].forEach(id => {
+    ['saveBox', 'deleteBox', 'saveVial', 'clearVial', 'todayBtn', 'moveBoxWrap'].forEach(id => {
       if ($(id)) $(id).style.display = 'none';
     });
     ['boxTitle', 'boxStyle', 'vName', 'vDate', 'vMedia', 'vPerson'].forEach(id => {
